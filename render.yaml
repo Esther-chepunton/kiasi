@@ -1,0 +1,30 @@
+databases:
+  - name: kiasi-db
+    databaseName: kiasi
+    user: kiasi
+    plan: free
+
+services:
+  - type: web
+    name: kiasi-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    branch: main
+    buildCommand: ./build.sh
+    startCommand: gunicorn kiasi_backend.wsgi:application --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kiasi-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://kiasi-nine.vercel.app
+      - key: PYTHON_VERSION
+        value: 3.12.0

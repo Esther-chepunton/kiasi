@@ -5,8 +5,10 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework_simplejwt.views import TokenRefreshView
 from transactions.views import LoginView, RegisterView
+from .health import health_check
 
 urlpatterns = [
+    path('api/health/', health_check, name='health_check'),
     path('admin/', admin.site.urls),
     # Fix issue 3: token login uses the Kiasi login view so category backfill runs for existing users.
     path('api/token/', LoginView.as_view(), name='token_obtain_pair'),
