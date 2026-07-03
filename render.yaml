@@ -13,7 +13,7 @@ services:
     rootDir: backend
     branch: main
     buildCommand: ./build.sh
-    startCommand: gunicorn kiasi_backend.wsgi:application --bind 0.0.0.0:$PORT
+    startCommand: ./start.sh
     healthCheckPath: /api/health/
     envVars:
       - key: DATABASE_URL
