@@ -12,8 +12,8 @@ services:
     region: frankfurt
     rootDir: backend
     branch: main
-    buildCommand: ./build.sh
-    startCommand: ./start.sh
+    buildCommand: bash build.sh
+    startCommand: bash start.sh
     healthCheckPath: /api/health/
     envVars:
       - key: DATABASE_URL
