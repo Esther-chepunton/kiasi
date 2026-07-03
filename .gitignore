@@ -1,0 +1,65 @@
+# .gitignore for Kiasi Project
+
+## Backend (Django)
+**/__pycache__/
+*.py[cod]
+backend/__pycache__/
+backend/*.py[cod]
+backend/*$py.class
+backend/*.so
+backend/.env
+backend/venv/
+backend/env/
+backend/db.sqlite3
+backend/staticfiles/
+backend/.vscode/
+backend/.idea/
+backend/*.egg-info/
+backend/dist/
+backend/build/
+
+## Frontend (Next.js)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/.env.local
+frontend/.env*.local
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/.vscode/
+frontend/.idea/
+
+## OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+## IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.sublime-project
+.sublime-workspace
+
+## Testing / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+## General
+*.log
+.env
+.env.local
+.env.*.local
+dist/
+build/
+*.bak

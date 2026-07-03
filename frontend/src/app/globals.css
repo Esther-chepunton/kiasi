@@ -1,0 +1,240 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Instrument+Serif&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/**
+ * Kiasi Design System — semantic CSS custom properties
+ */
+
+:root {
+  /* Brand anchors */
+  --color-sage-hint: #BFCFBB;
+  --color-sage: #8EA58C;
+  --color-moss: #73BA8E;
+  --color-evergreen: #344C3D;
+
+  /* Surfaces */
+  --color-background: #BFCFBB;
+  --color-surface: #F0F3EF;
+  --color-surface-elevated: #FAFBF9;
+  --color-surface-dark: #344C3D;
+  --color-surface-inset: rgba(52, 76, 61, 0.04);
+
+  /* Text */
+  --color-text-primary: #344C3D;
+  --color-text-secondary: #455548;
+  --color-text-muted: #5A6F62;
+  --color-text-on-dark: #BFCFBB;
+  --color-text-secondary-on-dark: #B5C9B3;
+  --color-text-placeholder: rgba(52, 76, 61, 0.45);
+  --color-text-disabled: rgba(69, 85, 72, 0.50);
+
+  /* Borders */
+  --color-border: rgba(52, 76, 61, 0.12);
+  --color-border-strong: rgba(52, 76, 61, 0.20);
+  --color-divider: rgba(52, 76, 61, 0.08);
+
+  /* Fills */
+  --color-fill-primary: #344C3D;
+  --color-text-on-primary: #BFCFBB;
+  --color-fill-secondary: rgba(52, 76, 61, 0.06);
+  --color-text-on-secondary: #344C3D;
+  --color-fill-disabled: rgba(142, 165, 140, 0.20);
+  --color-text-on-disabled: rgba(69, 85, 72, 0.55);
+
+  /* Accent & status */
+  --color-accent: #73BA8E;
+  --color-accent-surface: rgba(115, 186, 142, 0.12);
+  --color-status-warning: #6B4E32;
+  --color-status-warning-surface: rgba(107, 78, 50, 0.12);
+  --color-status-error: #5C3828;
+  --color-status-error-surface: rgba(92, 56, 40, 0.10);
+  --color-overlay: rgba(52, 76, 61, 0.40);
+  --color-focus: #73BA8E;
+
+  /* Typography */
+  --font-brand: 'Instrument Serif', serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-size-display: 40px;
+  --font-size-heading: 32px;
+  --font-size-title: 14px;
+  --font-size-body: 14px;
+  --font-size-caption: 12px;
+  --font-size-label: 11px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --letter-spacing-section-header: 0.8px;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-loose: 1.75;
+
+  /* Spacing */
+  --spacing-xs: 8px;
+  --spacing-sm: 16px;
+  --spacing-md: 24px;
+  --spacing-lg: 32px;
+  --spacing-xl: 40px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* Motion */
+  --transition-fast: 150ms ease;
+  --transition-default: 200ms ease;
+  --transition-slow: 300ms ease;
+  --transition-modal: 280ms ease-out;
+
+  /* Accessibility */
+  --touch-target: 48px;
+  --button-height: 56px;
+  --min-font-size: 12px;
+
+  /* Shadows */
+  --shadow-card: 0 1px 3px rgba(52, 76, 61, 0.06);
+  --shadow-elevated: 0 2px 8px rgba(52, 76, 61, 0.08);
+  --shadow-modal: 0 -2px 16px rgba(52, 76, 61, 0.10);
+}
+
+/* Dark theme placeholder — same keys, values TBD */
+[data-theme='dark'] {
+  --color-background: #BFCFBB;
+  --color-surface: #F0F3EF;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-primary);
+  background-color: var(--color-background);
+}
+
+h1 {
+  font-family: var(--font-brand);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+}
+
+h2 {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-section-header);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+}
+
+h3, h4, h5, h6 {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+p {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-primary);
+}
+
+small {
+  font-size: var(--font-size-label);
+  color: var(--color-text-secondary);
+}
+
+button {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  border: none;
+  transition: var(--transition-default);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+input, textarea, select {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  color: var(--color-text-primary);
+  background-color: var(--color-surface-inset);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-sm);
+  transition: var(--transition-default);
+}
+
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--color-text-placeholder);
+}
+
+a {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  transition: var(--transition-default);
+}
+
+a:hover {
+  opacity: 0.85;
+}
+
+.card {
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--color-border);
+  padding: var(--spacing-md);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.container {
+  width: 100%;
+  max-width: 100%;
+  padding: var(--spacing-sm);
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .container {
+    max-width: 768px;
+  }
+}
+
+@keyframes modalSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes logConfirmation {
+  0% { transform: scale(0.98); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}

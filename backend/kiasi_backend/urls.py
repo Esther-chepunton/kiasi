@@ -1,0 +1,16 @@
+"""
+URL configuration for kiasi_backend project.
+"""
+from django.contrib import admin
+from django.urls import path, include
+from rest_framework_simplejwt.views import TokenRefreshView
+from transactions.views import LoginView, RegisterView
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    # Fix issue 3: token login uses the Kiasi login view so category backfill runs for existing users.
+    path('api/token/', LoginView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/auth/register/', RegisterView.as_view(), name='register'),
+    path('api/', include('transactions.urls')),
+]

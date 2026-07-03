@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kiasi - Offline</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'DM Sans', 'Segoe UI', sans-serif;
+        background-color: #BFCFBB;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .container {
+        text-align: center;
+        max-width: 360px;
+      }
+
+      .icon {
+        font-size: 64px;
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        font-family: 'Instrument Serif', serif;
+        font-size: 28px;
+        font-weight: 400;
+        color: #344C3D;
+        margin-bottom: 16px;
+      }
+
+      p {
+        font-size: 14px;
+        color: #8EA58C;
+        margin-bottom: 12px;
+        line-height: 1.5;
+      }
+
+      .hint {
+        font-size: 13px;
+        color: #8EA58C;
+        opacity: 0.7;
+        margin-top: 24px;
+      }
+
+      button {
+        margin-top: 24px;
+        padding: 16px 24px;
+        background-color: #344C3D;
+        color: #BFCFBB;
+        border: none;
+        border-radius: 12px;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 15px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: opacity 0.2s;
+      }
+
+      button:hover {
+        opacity: 0.8;
+      }
+
+      button:active {
+        transform: scale(0.98);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="icon">🌿</div>
+      <h1>You're offline</h1>
+      <p>Check your internet connection and try again.</p>
+      <p>Cached pages will still load, but new content isn't available right now.</p>
+
+      <button onclick="window.location.reload()">Try Again</button>
+
+      <p class="hint">Kiasi is syncing your moves when you're back online.</p>
+    </div>
+  </body>
+</html>
