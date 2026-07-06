@@ -9,13 +9,14 @@ import {
 } from '@/lib/use-transactions';
 import { getCategoryColor } from '@/lib/category-colors';
 import { DonutChart } from '@/components/charts/DonutChart';
+import { LoadingState } from '@/components/empty-states';
 
 interface PulseProps {
   transactions?: SharedTransaction[];
 }
 
 export function Pulse({ transactions: transactionsProp }: PulseProps) {
-  const { transactions: sharedTransactions } = useTransactions();
+  const { transactions: sharedTransactions, isInitialLoading } = useTransactions();
   const transactions = transactionsProp || sharedTransactions;
 
   const { weekly, categoryBreakdown, observations } = useMemo(
@@ -50,6 +51,14 @@ export function Pulse({ transactions: transactionsProp }: PulseProps) {
 
   const totalMoodTagged = Object.values(moodCounts).reduce((a, b) => a + b, 0);
   const showMoodSection = totalMoodTagged >= 5;
+
+  if (isInitialLoading && transactions.length === 0) {
+    return (
+      <div className="min-h-screen" style={{ backgroundColor: colors.background, paddingTop: spacing.lg }}>
+        <LoadingState message="Loading pulse..." inline />
+      </div>
+    );
+  }
 
   if (transactions.length === 0) {
     return (

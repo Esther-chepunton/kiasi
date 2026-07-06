@@ -8,6 +8,7 @@ import { colors, typography, spacing, borderRadius } from '@/lib/theme';
 
 interface LoadingStateProps {
   message?: string;
+  inline?: boolean;
 }
 
 interface ErrorStateProps {
@@ -18,7 +19,7 @@ interface ErrorStateProps {
 /**
  * Loading State - Three pulsing Moss dots
  */
-export function LoadingState({ message = 'Loading your awareness...' }: LoadingStateProps) {
+export function LoadingState({ message = 'Loading your awareness...', inline = false }: LoadingStateProps) {
   return (
     <div
       style={{
@@ -26,9 +27,9 @@ export function LoadingState({ message = 'Loading your awareness...' }: LoadingS
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        minHeight: '100vh',
-        backgroundColor: colors.background,
-        padding: spacing.lg,
+        minHeight: inline ? 'auto' : '100vh',
+        backgroundColor: inline ? 'transparent' : colors.background,
+        padding: inline ? spacing.md : spacing.lg,
       }}
     >
       <style>{`

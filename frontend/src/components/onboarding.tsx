@@ -114,6 +114,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
   const handleLogin = async () => {
     setButtonState('loading');
+    setError('');
     try {
       await apiClient.login(username, password);
       setButtonState('success');
@@ -132,6 +133,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
   const handleSignup = async () => {
     setButtonState('loading');
+    setError('');
     try {
       await apiClient.register(username, password);
       setButtonState('success');

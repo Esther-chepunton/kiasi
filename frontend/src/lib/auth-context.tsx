@@ -22,10 +22,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check if user is already logged in
-    const token = apiClient.getAccessToken();
-    setIsAuthenticated(!!token);
-    setIsLoading(false);
+    try {
+      const token = apiClient.getAccessToken();
+      setIsAuthenticated(!!token);
+    } catch (error) {
+      console.error('Auth init failed', error);
+      setIsAuthenticated(false);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   const login = async (username: string, password: string) => {

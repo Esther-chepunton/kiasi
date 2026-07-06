@@ -58,7 +58,7 @@ interface Category {
 }
 
 export function Dashboard({ onLogout }: DashboardProps) {
-  const { transactions, isLoading, error, refresh, lastImportSummary, historyUpdatedAt, clearImportBanner } = useTransactions();
+  const { transactions, isInitialLoading, isLoadingMore, isRefreshing, error, refresh, lastImportSummary, historyUpdatedAt, clearImportBanner } = useTransactions();
   const [streak, setStreak] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -102,24 +102,18 @@ export function Dashboard({ onLogout }: DashboardProps) {
 
   const refreshTransactions = async () => {
     try {
-      // Fix issue 8: refresh the shared transaction store and categories together after any data-changing action.
       await refresh();
-      setCategoriesLoading(true);
       const categoriesRes = await apiClient.getCategories();
       const categoryData = categoriesRes.data.results || categoriesRes.data;
       setCategories(categoryData);
     } catch (error) {
       console.error('Transaction refresh failed', error);
       setErrorMessage('new moves could not refresh yet');
-    } finally {
-      setCategoriesLoading(false);
     }
   };
 
   const handleTabChange = (tab: NavTab) => {
     setActiveTab(tab);
-    // Fix issue 8: refresh shared data whenever a dashboard tab comes into focus.
-    void refreshTransactions();
   };
 
   const openReview = (transaction: SharedTransaction) => {
@@ -222,10 +216,6 @@ export function Dashboard({ onLogout }: DashboardProps) {
       .sort((a, b) => b.amount - a.amount)
       .slice(0, 3);
   }, [todayTransactions, todayExpenses]);
-
-  if (isLoading) {
-    return <LoadingState message="Loading your awareness..." />;
-  }
 
   const needsReviewCount = transactions.filter(isNeedsReview).length;
 
@@ -460,7 +450,9 @@ export function Dashboard({ onLogout }: DashboardProps) {
           today's moves
         </p>
 
-        {todayTransactions.length === 0 ? (
+        {isInitialLoading && todayTransactions.length === 0 ? (
+          <LoadingState message="Loading moves..." inline />
+        ) : todayTransactions.length === 0 ? (
           <div
             style={{
               textAlign: 'center',
@@ -694,7 +686,10 @@ export function Dashboard({ onLogout }: DashboardProps) {
         )}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
-        {filteredTransactions.map(txn => (
+        {isInitialLoading && filteredTransactions.length === 0 ? (
+          <LoadingState message="Loading moves..." inline />
+        ) : (
+          filteredTransactions.map(txn => (
           <button
             key={txn.id}
             onClick={() => handleTransactionTap(txn)}
@@ -729,7 +724,8 @@ export function Dashboard({ onLogout }: DashboardProps) {
               {Number(txn.amount).toFixed(0)}
             </span>
           </button>
-        ))}
+        ))
+        )}
       </div>
     </div>
   );
@@ -747,6 +743,45 @@ export function Dashboard({ onLogout }: DashboardProps) {
           borderRadius: borderRadius.md,
         }}>
           {errorMessage}
+        </p>
+      )}
+      {error && !errorMessage && (
+        <p style={{
+          color: colors.statusError,
+          backgroundColor: colors.statusErrorSurface,
+          padding: spacing.sm,
+          textAlign: 'center',
+          margin: spacing.sm,
+          borderRadius: borderRadius.md,
+        }}>
+          {error}
+          <button
+            onClick={() => void refresh()}
+            style={{
+              marginLeft: spacing.sm,
+              background: 'none',
+              border: 'none',
+              color: colors.textPrimary,
+              textDecoration: 'underline',
+              cursor: 'pointer',
+              fontFamily: typography.fontFamily.body,
+              fontSize: '13px',
+            }}
+          >
+            retry
+          </button>
+        </p>
+      )}
+      {(isLoadingMore || isRefreshing) && (
+        <p style={{
+          textAlign: 'center',
+          padding: spacing.xs,
+          margin: 0,
+          fontFamily: typography.fontFamily.body,
+          fontSize: '12px',
+          color: colors.textSecondary,
+        }}>
+          {isRefreshing ? 'refreshing…' : 'loading more history…'}
         </p>
       )}
       {activeTab === 'home' && (showAllTransactions ? renderAllTransactions() : renderHome())}

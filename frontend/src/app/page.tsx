@@ -14,27 +14,28 @@ import { useState, useEffect } from 'react';
 import { Onboarding } from '@/components/onboarding';
 import { Auth } from '@/components/auth';
 import { Dashboard } from '@/components/dashboard';
-import { colors } from '@/lib/theme';
 import { getAuthStage } from '@/lib/auth-utils';
 
-type AuthStage = 'onboarding' | 'auth' | 'dashboard' | 'loading';
+type AuthStage = 'onboarding' | 'auth' | 'dashboard';
+
+function resolveInitialStage(): AuthStage {
+  if (typeof window === 'undefined') {
+    return 'auth';
+  }
+  try {
+    const hasSeenOnboarding = localStorage.getItem('kiasi_onboarding_seen') === 'true';
+    if (!hasSeenOnboarding) {
+      return 'onboarding';
+    }
+    return getAuthStage();
+  } catch (error) {
+    console.error('Auth bootstrap failed — falling back to login', error);
+    return 'auth';
+  }
+}
 
 export default function HomePage() {
-  const [stage, setStage] = useState<AuthStage>('loading');
-
-  useEffect(() => {
-    // Fix issue 10: Only show onboarding for first-time users
-    // Check if user has already seen the onboarding animation
-    const hasSeenOnboarding = localStorage.getItem('kiasi_onboarding_seen') === 'true';
-    
-    if (hasSeenOnboarding) {
-      // Skip onboarding for returning users
-      setStage(getAuthStage());
-    } else {
-      // Show onboarding for first-time users
-      setStage('onboarding');
-    }
-  }, []);
+  const [stage, setStage] = useState<AuthStage>(resolveInitialStage);
 
   useEffect(() => {
     // Listen for storage changes (e.g., logout from another tab)
@@ -50,9 +51,11 @@ export default function HomePage() {
   }, [stage]);
 
   const handleOnboardingComplete = () => {
-    // Fix issue 10: Mark onboarding as seen so it doesn't show again
-    localStorage.setItem('kiasi_onboarding_seen', 'true');
-    // After the 3 second entry animation, route by current token
+    try {
+      localStorage.setItem('kiasi_onboarding_seen', 'true');
+    } catch (error) {
+      console.error('Could not persist onboarding flag', error);
+    }
     setStage(getAuthStage());
   };
 
@@ -69,17 +72,6 @@ export default function HomePage() {
     // onboarded flag remains set
     setStage('auth');
   };
-
-  if (stage === 'loading') {
-    return (
-      <div
-        className="min-h-screen flex items-center justify-center"
-        style={{ backgroundColor: colors.background, color: colors.textSecondary }}
-      >
-        Loading...
-      </div>
-    );
-  }
 
   return (
     <>

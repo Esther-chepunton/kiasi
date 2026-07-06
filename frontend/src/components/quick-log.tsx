@@ -328,7 +328,6 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
 
       await apiClient.createTransaction(payload);
 
-      // Pulse animation then close
       setTimeout(() => {
         if (!mountedRef.current) return;
         setIsAnimating(false);
@@ -343,9 +342,10 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
       }, 300);
     } catch (error: any) {
       console.error('QuickLog submission failed', error.response?.data || error);
-      setIsLogging(false);
       setIsAnimating(false);
       setErrorMessage('something went wrong — tap to try again');
+    } finally {
+      setIsLogging(false);
     }
   };
 
