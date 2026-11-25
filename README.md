@@ -1,5 +1,7 @@
 # Kiasi
 
+[![CI](https://github.com/Esther-chepunton/kiasi/actions/workflows/ci.yml/badge.svg)](https://github.com/Esther-chepunton/kiasi/actions/workflows/ci.yml)
+
 Personal finance for M-Pesa users. Import an M-Pesa statement (PDF, Excel or CSV, including
 password-protected files) and Kiasi turns it into a clear picture of where your money goes:
 spending by category, weekly and monthly trends, projections and what-if scenarios.
@@ -33,8 +35,8 @@ so the first request can take up to a minute.
 
 | Layer | Tech |
 |-------|------|
-| Frontend | Next.js 14, React 18, TypeScript, Tailwind, Framer Motion, Lucide icons |
-| API | Django 4.2, Django REST Framework, SimpleJWT |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind, Framer Motion, Lucide icons |
+| API | Django 5.2 LTS, Django REST Framework, SimpleJWT |
 | Import | pdfplumber, pikepdf, msoffcrypto-tool, pandas, openpyxl |
 | Data | Postgres on Neon (production), SQLite (local) |
 | Hosting | Vercel (frontend), Render free web service (API), both free tiers |
@@ -62,12 +64,24 @@ npm run dev
 Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` if the API runs somewhere other than
 `http://localhost:8000/api`.
 
-## Tests
+## Tests and CI
 
 ```bash
 cd backend && python manage.py test transactions     # 56 tests: import pipeline, reconciliation, demo account
 cd frontend && npx tsc --noEmit && npm run build
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push: Django deploy checks with
+production settings, a migrations check, the test suite, the frontend type check and build, and
+`pip-audit` / `npm audit` for known vulnerabilities.
+
+## Security notes
+
+- With `DEBUG` off the API refuses to start unless `SECRET_KEY` is a random value of 32+ characters
+  (it signs every login token). Production also sets secure cookies and HSTS.
+- Statement passwords are used only to decrypt the file in memory and are never stored.
+- Uploads are limited to 5 MB; the demo account has no password and can only be reached through
+  the demo button.
 
 ## Deployment
 

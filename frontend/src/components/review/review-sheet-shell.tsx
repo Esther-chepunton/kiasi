@@ -14,6 +14,35 @@ interface ReviewSheetShellProps {
   children: React.ReactNode;
 }
 
+/** Selectable option chip: light and outlined until chosen, then filled evergreen. */
+export function chipStyle(selected: boolean): React.CSSProperties {
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 40,
+    padding: '0 14px',
+    borderRadius: borderRadius.pill,
+    border: `1px solid ${selected ? colors.fillPrimary : colors.borderStrong}`,
+    backgroundColor: selected ? colors.fillPrimary : colors.surface,
+    color: selected ? colors.textOnPrimary : colors.textPrimary,
+    fontFamily: typography.fontFamily.body,
+    fontSize: 13,
+    fontWeight: 500,
+    transition: 'background-color 150ms ease, border-color 150ms ease, color 150ms ease',
+  };
+}
+
+export const sheetLabelStyle: React.CSSProperties = {
+  fontFamily: typography.fontFamily.body,
+  fontSize: 12,
+  fontWeight: 500,
+  letterSpacing: '0.06em',
+  textTransform: 'uppercase',
+  color: colors.textMuted,
+  marginBottom: 10,
+};
+
 /** Bottom sheet on phones, centred dialog on larger screens. */
 export function ReviewSheetShell({ title, subtitle, onClose, isSubmitting, children }: ReviewSheetShellProps) {
   const reduce = useReducedMotion();

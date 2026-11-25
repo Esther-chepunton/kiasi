@@ -5,7 +5,7 @@ import { categoryIcon, Glyph } from '@/components/ui';
 import { colors, typography, spacing, borderRadius } from '@/lib/theme';
 import { SPENDING_TYPES } from '@/lib/timeline/behaviour';
 import type { CategoryOption } from '@/lib/timeline/types';
-import { ReviewSheetShell } from './review-sheet-shell';
+import { ReviewSheetShell, chipStyle, sheetLabelStyle } from './review-sheet-shell';
 
 interface ExpenseReviewSheetProps {
   description: string;
@@ -38,32 +38,20 @@ export function ExpenseReviewSheet({
     }
   };
 
-  const chipStyle = (selected: boolean) => ({
-    padding: `8px ${spacing.md}`,
-    borderRadius: borderRadius.chip,
-    border: 'none',
-    backgroundColor: selected ? colors.accent : colors.fillPrimary,
-    color: colors.textOnPrimary,
-    fontFamily: typography.fontFamily.body,
-    fontSize: 13,
-    cursor: 'pointer' as const,
-  });
-
   return (
     <ReviewSheetShell
-      title="assign category & spending type"
-      subtitle={`${description} · −${amount.toFixed(0)} KES · expense`}
+      title="Review this expense"
+      subtitle={`${description} · KES ${amount.toLocaleString()}`}
       onClose={onClose}
       isSubmitting={isSubmitting}
     >
-      <p style={{ fontFamily: typography.fontFamily.body, fontSize: 12, color: colors.textSecondary, marginBottom: spacing.xs }}>
-        behavioural category
-      </p>
+      <p style={sheetLabelStyle}>Category</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md }}>
         {categories.map((cat) => (
           <button
             key={cat.id}
             disabled={isSubmitting}
+            aria-pressed={categoryId === cat.id}
             onClick={() => setCategoryId(cat.id)}
             style={chipStyle(categoryId === cat.id)}
           >
@@ -71,14 +59,13 @@ export function ExpenseReviewSheet({
           </button>
         ))}
       </div>
-      <p style={{ fontFamily: typography.fontFamily.body, fontSize: 12, color: colors.textSecondary, marginBottom: spacing.xs }}>
-        spending type
-      </p>
+      <p style={sheetLabelStyle}>Spending type</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md }}>
         {SPENDING_TYPES.map((type) => (
           <button
             key={type.value}
             disabled={isSubmitting}
+            aria-pressed={spendingType === type.value}
             onClick={() => setSpendingType(type.value)}
             style={chipStyle(spendingType === type.value)}
           >
@@ -102,7 +89,7 @@ export function ExpenseReviewSheet({
           cursor: canSubmit ? 'pointer' : 'not-allowed',
         }}
       >
-        {isSubmitting ? 'saving...' : 'complete review'}
+        {isSubmitting ? 'Saving…' : 'Save review'}
       </button>
     </ReviewSheetShell>
   );

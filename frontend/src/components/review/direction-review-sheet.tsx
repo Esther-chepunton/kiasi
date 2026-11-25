@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { colors, typography, spacing, borderRadius } from '@/lib/theme';
 import { ReviewSheetShell } from './review-sheet-shell';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 
 interface DirectionReviewSheetProps {
   description: string;
@@ -30,8 +31,8 @@ export function DirectionReviewSheet({
 
   return (
     <ReviewSheetShell
-      title="choose direction"
-      subtitle={`${description} · ${amount.toFixed(0)} KES · direction unknown`}
+      title="Money in or out?"
+      subtitle={`${description} · KES ${amount.toLocaleString()}`}
       onClose={onClose}
       isSubmitting={isSubmitting}
     >
@@ -43,7 +44,7 @@ export function DirectionReviewSheet({
           marginBottom: spacing.md,
         }}
       >
-        is this money coming in or going out?
+        The statement row doesn't say which way this moved.
       </p>
       <div style={{ display: 'flex', gap: spacing.sm }}>
         <button
@@ -52,16 +53,20 @@ export function DirectionReviewSheet({
           style={{
             flex: 1,
             height: 48,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
             borderRadius: borderRadius.button,
-            border: 'none',
-            backgroundColor: colors.fillPrimary,
-            color: colors.textOnPrimary,
+            border: `1px solid ${colors.borderStrong}`,
+            backgroundColor: colors.surface,
+            color: colors.textPrimary,
             fontFamily: typography.fontFamily.body,
             fontSize: 14,
-            cursor: 'pointer',
+            fontWeight: 500,
           }}
         >
-          income (+)
+          <ArrowDownLeft size={16} aria-hidden /> Money in
         </button>
         <button
           disabled={isSubmitting}
@@ -69,16 +74,20 @@ export function DirectionReviewSheet({
           style={{
             flex: 1,
             height: 48,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
             borderRadius: borderRadius.button,
-            border: 'none',
-            backgroundColor: colors.fillPrimary,
-            color: colors.textOnPrimary,
+            border: `1px solid ${colors.borderStrong}`,
+            backgroundColor: colors.surface,
+            color: colors.textPrimary,
             fontFamily: typography.fontFamily.body,
             fontSize: 14,
-            cursor: 'pointer',
+            fontWeight: 500,
           }}
         >
-          expense (−)
+          <ArrowUpRight size={16} aria-hidden /> Money out
         </button>
       </div>
     </ReviewSheetShell>

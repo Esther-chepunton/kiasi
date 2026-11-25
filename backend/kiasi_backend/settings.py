@@ -7,16 +7,26 @@ from pathlib import Path
 
 import dj_database_url
 from decouple import config
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-dev-key-change-in-production')
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG_VALUE = str(config('DEBUG', default='true')).lower()
+# Debug is off unless explicitly enabled (local .env sets DEBUG=True).
+DEBUG_VALUE = str(config('DEBUG', default='false')).lower()
 DEBUG = DEBUG_VALUE in ('1', 'true', 'yes', 'on', 'debug')
+
+DEV_SECRET_KEY = 'django-insecure-dev-key-change-in-production'
+SECRET_KEY = config('SECRET_KEY', default=DEV_SECRET_KEY)
+# Outside debug, refuse to start with a missing, placeholder or short key: it signs every JWT.
+if not DEBUG and (
+    SECRET_KEY in (DEV_SECRET_KEY, 'your-secret-key-here')
+    or SECRET_KEY.startswith('django-insecure')
+    or len(SECRET_KEY) < 32
+):
+    raise ImproperlyConfigured(
+        'SECRET_KEY must be set to a random value of at least 32 characters when DEBUG is off.'
+    )
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -139,7 +149,17 @@ STORAGES = {
 }
 
 if not DEBUG:
+    # Render terminates TLS in front of the app. No SSL redirect: Render's internal health
+    # check uses plain HTTP and would be redirected.
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False  # onrender.com is shared; only this host
+    SECURE_REFERRER_POLICY = 'same-origin'
+    # Deliberate, see above: Render already serves only HTTPS publicly (W008), and the
+    # shared onrender.com domain must not get subdomain-wide or preloaded HSTS (W005, W021).
+    SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W008', 'security.W021']
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
