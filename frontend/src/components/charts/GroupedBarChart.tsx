@@ -1,5 +1,6 @@
 'use client';
 
+import { motion, useReducedMotion } from 'framer-motion';
 import { colors, typography, spacing } from '@/lib/theme';
 import { getCategoryColorWithOpacity } from '@/lib/category-colors';
 import { chartTrackBackgroundDark } from './chart-colors';
@@ -24,38 +25,16 @@ export function GroupedBarChart({ rows, maxPercent = 100 }: GroupedBarChartProps
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
-      <div
-        style={{
-          display: 'flex',
-          gap: spacing.md,
-          marginBottom: 4,
-          paddingLeft: 88,
-        }}
-      >
-        <span
-          style={{
-            flex: 1,
-            fontFamily: typography.fontFamily.body,
-            fontSize: 11,
-            color: colors.textSecondaryOnDark,
-            textTransform: 'uppercase',
-            letterSpacing: '0.6px',
-          }}
-        >
-          this month
-        </span>
-        <span
-          style={{
-            flex: 1,
-            fontFamily: typography.fontFamily.body,
-            fontSize: 11,
-            color: colors.textSecondaryOnDark,
-            textTransform: 'uppercase',
-            letterSpacing: '0.6px',
-          }}
-        >
-          projected
-        </span>
+      <div style={{ display: 'flex', gap: spacing.sm, marginBottom: 4 }}>
+        {[
+          ['This month', 0.5],
+          ['Projected', 1],
+        ].map(([label, opacity]) => (
+          <span key={label as string} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: typography.fontFamily.body, fontSize: 12, color: colors.textSecondaryOnDark }}>
+            <span style={{ width: 10, height: 6, borderRadius: 2, backgroundColor: colors.textOnDark, opacity: opacity as number }} />
+            {label}
+          </span>
+        ))}
       </div>
 
       {rows.map((row) => (
@@ -91,7 +70,7 @@ export function GroupedBarChart({ rows, maxPercent = 100 }: GroupedBarChartProps
               color: colors.textOnDark,
             }}
           >
-            {row.currentPercent}% → {row.projectedPercent}%
+            {row.currentPercent}% <span aria-hidden>&rarr;</span> {row.projectedPercent}%
           </div>
         </div>
       ))}
@@ -111,6 +90,7 @@ function BarTrack({
   opacity: number;
 }) {
   const width = Math.max(0, Math.min(100, (percent / scaleMax) * 100));
+  const reduce = useReducedMotion();
 
   return (
     <div
@@ -121,13 +101,16 @@ function BarTrack({
         overflow: 'hidden',
       }}
     >
-      <div
+      <motion.div
+        initial={reduce ? false : { scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         style={{
           height: '100%',
           width: `${width}%`,
+          transformOrigin: 'left',
           borderRadius: 3,
           backgroundColor: getCategoryColorWithOpacity(category, opacity),
-          transition: 'width 0.2s ease',
         }}
       />
     </div>

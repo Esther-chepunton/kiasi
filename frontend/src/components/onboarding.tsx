@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { Droplets, ShoppingBasket, Smartphone } from 'lucide-react';
 import { colors, typography } from '@/lib/theme';
 import { apiClient } from '@/lib/api';
 
@@ -229,9 +230,9 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     const iconContent = {
       coin: { bg: colors.accent, text: '5', textColor: colors.textPrimary, size: 28 },
       mpesa: { bg: colors.textPrimary, text: 'M', textColor: colors.textOnPrimary, size: 32 },
-      airtime: { bg: colors.accentSurface, emoji: '⚡' },
-      food: { bg: colors.surfaceInset, emoji: '🍞' },
-      water: { bg: colors.fillSecondary, emoji: '💧' },
+      airtime: { bg: colors.accentSurface, glyph: Smartphone },
+      food: { bg: colors.surfaceInset, glyph: ShoppingBasket },
+      water: { bg: colors.fillSecondary, glyph: Droplets },
     };
 
     const data =
@@ -267,7 +268,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           fontFamily: 'text' in data ? typography.fontFamily.body : undefined,
         }}
       >
-        {'text' in data ? data.text : data.emoji}
+        {'text' in data ? data.text : (() => { const G = data.glyph; return <G size={16} strokeWidth={1.75} color={colors.textPrimary} aria-hidden />; })()}
       </div>
     );
   };
@@ -590,7 +591,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               {buttonState === 'default' &&
                 (formMode === 'login' ? 'log in' : 'create account')}
               {buttonState === 'loading' && '●○○'}
-              {buttonState === 'success' && 'welcome 💚'}
+              {buttonState === 'success' && 'Welcome'}
               {buttonState === 'error' && 'try again'}
             </button>
           </div>

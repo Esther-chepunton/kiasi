@@ -150,6 +150,18 @@ class ApiClient {
     return response.data;
   }
 
+  /** Shared demo account, filled from a fictional M-Pesa statement. No password needed. */
+  async demoLogin(): Promise<TokenResponse> {
+    const response = await this.client.post<TokenResponse>('/auth/demo/');
+    this.setAccessToken(response.data.access, response.data.refresh);
+    return response.data;
+  }
+
+  /** Link to download a fictional M-Pesa PDF statement for trying the importer. */
+  sampleStatementUrl(): string {
+    return `${API_URL}/demo/sample-statement/`;
+  }
+
   async logout() {
     this.clearTokens();
   }

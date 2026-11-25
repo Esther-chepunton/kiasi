@@ -25,21 +25,21 @@ from .statement_import.exceptions import (
 )
 
 DEFAULT_CATEGORIES = [
-    ('Transport', '🚗'),
-    ('Food', '🍽'),
-    ('Airtime', '📱'),
-    ('Household', '🏠'),
-    ('Health', '⚕'),
-    ('Shopping', '🛍'),
-    ('Entertainment', '🎮'),
-    ('Other', '📌'),
+    ('Transport', 'bus'),
+    ('Food', 'utensils'),
+    ('Airtime', 'smartphone'),
+    ('Household', 'home'),
+    ('Health', 'heart-pulse'),
+    ('Shopping', 'shopping-bag'),
+    ('Entertainment', 'ticket'),
+    ('Other', 'circle-dot'),
 ]
 
 LEGACY_CATEGORIES = [
-    ('Income', '💰'),
-    ('Utilities', '💡'),
-    ('Fun', '🎮'),
-    ('Savings', '🏦'),
+    ('Income', 'wallet'),
+    ('Utilities', 'lightbulb'),
+    ('Fun', 'ticket'),
+    ('Savings', 'piggy-bank'),
 ]
 
 
@@ -381,8 +381,10 @@ class RegisterView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Check if user already exists
-        if User.objects.filter(username=username).exists():
+        from .demo import DEMO_USERNAME
+
+        # Check if user already exists (the demo account's name is reserved)
+        if username.lower() == DEMO_USERNAME or User.objects.filter(username=username).exists():
             return Response(
                 {'detail': 'Username already taken'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -406,3 +408,45 @@ class RegisterView(APIView):
                 {'detail': str(e)},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+
+class DemoLoginView(APIView):
+    """Sign in to the shared demo account (filled from a fictional statement). No password."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth_demo'
+
+    def post(self, request):
+        from .demo import get_demo_user
+
+        user = get_demo_user()
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                'access': str(refresh.access_token),
+                'refresh': str(refresh),
+                'username': user.username,
+                'demo': True,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class SampleStatementView(APIView):
+    """Download a fictional M-Pesa PDF statement to try the importer with."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [AnonRateThrottle]
+
+    def get(self, request):
+        from django.http import FileResponse
+
+        from .demo import SAMPLE_FILENAME, sample_statement_pdf
+
+        return FileResponse(
+            sample_statement_pdf(),
+            as_attachment=True,
+            filename=SAMPLE_FILENAME,
+            content_type='application/pdf',
+        )

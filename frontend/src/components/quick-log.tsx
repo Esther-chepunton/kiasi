@@ -9,7 +9,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiClient } from '@/lib/api';
 import { setLastImportSummary } from '@/lib/use-transactions';
 import { INCOME_SOURCES, SPENDING_TYPES, EXPENSE_CATEGORY_NAMES } from '@/lib/timeline/behaviour';
-import { colors, typography, spacing, borderRadius, shadows, CATEGORY_ICONS } from '@/lib/theme';
+import { colors, typography, spacing, borderRadius, shadows } from '@/lib/theme';
+import { categoryIcon, Glyph } from '@/components/ui';
+import { AlertCircle, Check, X as XIcon } from 'lucide-react';
 
 interface QuickLogProps {
   isOpen: boolean;
@@ -237,7 +239,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
       );
       const passwordError =
         typeof data.error === 'string' && data.error.includes('Incorrect')
-          ? 'Incorrect password — try again with your ID number.'
+          ? 'Incorrect password. Try again with your ID number.'
           : (data.error as string) || '';
       setImportError(passwordError);
       return;
@@ -245,7 +247,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
     const apiErrors = data?.errors;
     const failureMessage = Array.isArray(apiErrors) && apiErrors.length > 0
       ? apiErrors[0]
-      : data?.error || 'Import failed — check your file and try again';
+      : data?.error || 'Import failed. Check your file and try again.';
     setImportSummary({
       message: failureMessage,
       needsReview: 0,
@@ -343,7 +345,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
     } catch (error: any) {
       console.error('QuickLog submission failed', error.response?.data || error);
       setIsAnimating(false);
-      setErrorMessage('something went wrong — tap to try again');
+      setErrorMessage('Something went wrong. Tap to try again.');
     } finally {
       setIsLogging(false);
     }
@@ -351,29 +353,38 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end"
+      className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center sm:p-6"
       onClick={onClose}
+      role="presentation"
       style={{
         backgroundColor: colors.overlay,
+        animation: 'overlayFade 200ms ease-out',
       }}
     >
       {/* Modal Sheet */}
       <div
-        className="w-full overflow-y-auto"
+        className="w-full overflow-y-auto sm:max-w-[560px] sm:!rounded-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Log a move"
         onClick={(e) => e.stopPropagation()}
         style={{
           borderRadius: `${borderRadius.xl} ${borderRadius.xl} 0 0`,
           backgroundColor: colors.surfaceElevated,
-          borderTop: `1.5px solid ${colors.borderStrong}`,
+          border: `1px solid ${colors.border}`,
           boxShadow: shadows.modal,
           maxHeight: '88vh',
-          animation: 'modalSlideUp 280ms ease-out',
+          animation: 'modalSlideUp 320ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
         <style>{`
           @keyframes modalSlideUp {
-            from { transform: translateY(100%); }
-            to { transform: translateY(0); }
+            from { transform: translateY(32px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+          }
+          @keyframes overlayFade {
+            from { opacity: 0; }
+            to { opacity: 1; }
           }
           @keyframes logConfirmation {
             0% { transform: scale(0.98); }
@@ -493,7 +504,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                       marginBottom: spacing.xs,
                     }}
                   >
-                    {importSummary.status === 'success' ? '✓' : importSummary.status === 'error' ? '✕' : '!'}
+                    {importSummary.status === 'success' ? <Check size={16} aria-hidden /> : importSummary.status === 'error' ? <XIcon size={16} aria-hidden /> : <AlertCircle size={16} aria-hidden />}
                   </div>
                   <div
                     style={{
@@ -574,7 +585,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                       marginBottom: spacing.sm,
                       padding: `0 ${spacing.sm}`,
                       borderRadius: borderRadius.button,
-                      border: `1.5px solid ${colors.border}`,
+                      border: `1px solid ${colors.border}`,
                       fontFamily: typography.fontFamily.body,
                       fontSize: '14px',
                       color: colors.textPrimary,
@@ -613,7 +624,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                       width: '100%',
                       height: '44px',
                       backgroundColor: 'transparent',
-                      border: `1.5px solid ${colors.border}`,
+                      border: `1px solid ${colors.border}`,
                       borderRadius: borderRadius.button,
                       fontFamily: typography.fontFamily.body,
                       fontSize: '13px',
@@ -680,6 +691,21 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                   >
                     {isImporting ? 'importing...' : 'choose statement file'}
                   </button>
+                  <a
+                    href={apiClient.sampleStatementUrl()}
+                    download
+                    style={{
+                      display: 'block',
+                      marginTop: spacing.sm,
+                      fontFamily: typography.fontFamily.body,
+                      fontSize: '12px',
+                      color: colors.textSecondary,
+                      textAlign: 'center',
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    no statement handy? download a made-up sample
+                  </a>
                   {importError && (
                     <div
                       style={{
@@ -760,7 +786,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
               style={{
                 height: '52px',
                 borderRadius: borderRadius.button,
-                border: showCustomInput ? 'none' : `1.5px solid ${colors.border}`,
+                border: showCustomInput ? 'none' : `1px solid ${colors.border}`,
                 backgroundColor: showCustomInput ? colors.fillPrimary : colors.fillSecondary,
                 color: showCustomInput ? colors.textOnPrimary : colors.textOnSecondary,
                 fontFamily: typography.fontFamily.body,
@@ -787,7 +813,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                   flex: 1,
                   height: '48px',
                   borderRadius: borderRadius.input,
-                  border: `1.5px solid ${colors.border}`,
+                  border: `1px solid ${colors.border}`,
                   backgroundColor: colors.surfaceInset,
                   fontFamily: typography.fontFamily.body,
                   fontSize: '14px',
@@ -873,7 +899,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                       style={{
                         height: '72px',
                         borderRadius: borderRadius.card,
-                        border: spendingCategory?.id === cat.id ? 'none' : `1.5px solid ${colors.border}`,
+                        border: spendingCategory?.id === cat.id ? 'none' : `1px solid ${colors.border}`,
                         backgroundColor: spendingCategory?.id === cat.id ? colors.fillPrimary : colors.fillSecondary,
                         display: 'flex',
                         flexDirection: 'column',
@@ -890,7 +916,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                           color: spendingCategory?.id === cat.id ? colors.textOnPrimary : colors.textOnSecondary,
                         }}
                       >
-                        {CATEGORY_ICONS[cat.name] || cat.icon}
+                        {(() => { const Icon = categoryIcon(cat.name); return <Icon size={20} strokeWidth={1.75} aria-hidden />; })()}
                       </div>
                       <div
                         style={{
@@ -931,7 +957,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                       style={{
                         height: '52px',
                         borderRadius: '14px',
-                        border: spendingType === type.value ? 'none' : `1.5px solid ${colors.border}`,
+                        border: spendingType === type.value ? 'none' : `1px solid ${colors.border}`,
                         backgroundColor: spendingType === type.value ? colors.fillPrimary : colors.fillSecondary,
                         display: 'flex',
                         alignItems: 'center',
@@ -946,7 +972,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                           color: spendingType === type.value ? colors.textOnPrimary : colors.textOnSecondary,
                         }}
                       >
-                        {type.emoji}
+                        <Glyph name={type.icon} size={20} />
                       </div>
                       <div style={{ flex: 1, textAlign: 'left' }}>
                         <div
@@ -985,7 +1011,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                     width: 'calc(100% - 32px)',
                     height: '44px',
                     borderRadius: borderRadius.input,
-                    border: `1.5px solid ${colors.border}`,
+                    border: `1px solid ${colors.border}`,
                     backgroundColor: colors.surfaceInset,
                     fontFamily: typography.fontFamily.body,
                     fontSize: '13px',
@@ -1031,7 +1057,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                       style={{
                         height: '72px',
                         borderRadius: borderRadius.card,
-                        border: incomeSource === source.value ? 'none' : `1.5px solid ${colors.border}`,
+                        border: incomeSource === source.value ? 'none' : `1px solid ${colors.border}`,
                         backgroundColor: incomeSource === source.value ? colors.fillPrimary : colors.fillSecondary,
                         display: 'flex',
                         flexDirection: 'column',
@@ -1048,7 +1074,7 @@ export function QuickLog({ isOpen, onClose, onSuccess, categories = [], categori
                           color: incomeSource === source.value ? colors.textOnPrimary : colors.textOnSecondary,
                         }}
                       >
-                        {source.emoji}
+                        <Glyph name={source.icon} size={20} />
                       </div>
                       <div
                         style={{

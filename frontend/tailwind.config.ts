@@ -26,8 +26,8 @@ module.exports = {
         evergreen: '#344C3D',
       },
       fontFamily: {
-        brand: "'Instrument Serif', serif",
-        body: "'DM Sans', sans-serif",
+        brand: "'IBM Plex Sans', system-ui, sans-serif",
+        body: "'IBM Plex Sans', system-ui, sans-serif",
       },
       borderRadius: {
         sm: '8px',

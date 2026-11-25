@@ -1,5 +1,6 @@
 'use client';
 
+import { motion, useReducedMotion } from 'framer-motion';
 import { colors, typography } from '@/lib/theme';
 
 export interface DonutSegment {
@@ -16,6 +17,7 @@ interface DonutChartProps {
   strokeWidth?: number;
   legendTextColor?: string;
   legendMutedColor?: string;
+  trackColor?: string;
 }
 
 export function DonutChart({
@@ -26,7 +28,9 @@ export function DonutChart({
   strokeWidth = 14,
   legendTextColor = colors.textSecondaryOnDark,
   legendMutedColor = colors.textOnDark,
+  trackColor = colors.textSecondaryOnDark,
 }: DonutChartProps) {
+  const reduce = useReducedMotion();
   const visible = segments.filter((segment) => segment.value > 0);
   const total = visible.reduce((sum, segment) => sum + segment.value, 0);
 
@@ -49,9 +53,9 @@ export function DonutChart({
             cy={center}
             r={radius}
             fill="none"
-            stroke={colors.textSecondaryOnDark}
+            stroke={trackColor}
             strokeWidth={strokeWidth}
-            opacity={0.25}
+            opacity={0.18}
           />
           {visible.map((segment, index) => {
             const fraction = segment.value / total;
@@ -61,15 +65,17 @@ export function DonutChart({
             cumulative += fraction;
 
             return (
-              <circle
+              <motion.circle
                 key={`${segment.label}-${index}`}
+                initial={reduce ? false : { strokeDasharray: `0 ${circumference}` }}
+                animate={{ strokeDasharray: `${Math.max(dash - 1.5, 0)} ${gap + 1.5}` }}
+                transition={{ duration: 0.7, delay: 0.1 + index * 0.08, ease: [0.22, 1, 0.36, 1] }}
                 cx={center}
                 cy={center}
                 r={radius}
                 fill="none"
                 stroke={segment.color}
                 strokeWidth={strokeWidth}
-                strokeDasharray={`${dash} ${gap}`}
                 strokeDashoffset={offset}
                 transform={`rotate(-90 ${center} ${center})`}
                 strokeLinecap="butt"
@@ -91,8 +97,10 @@ export function DonutChart({
           >
             <span
               style={{
-                fontFamily: typography.fontFamily.brand,
-                fontSize: 22,
+                fontFamily: typography.fontFamily.body,
+                fontSize: Math.round(size / 7),
+                fontWeight: 600,
+                fontVariantNumeric: 'tabular-nums',
                 color: legendMutedColor,
                 lineHeight: 1,
               }}
@@ -103,7 +111,7 @@ export function DonutChart({
               <span
                 style={{
                   fontFamily: typography.fontFamily.body,
-                  fontSize: 10,
+                  fontSize: 11,
                   color: legendTextColor,
                   marginTop: 4,
                   textTransform: 'uppercase',
@@ -132,7 +140,7 @@ export function DonutChart({
             <span
               style={{
                 fontFamily: typography.fontFamily.body,
-                fontSize: 11,
+                fontSize: 12,
                 color: legendTextColor,
               }}
             >
@@ -141,7 +149,8 @@ export function DonutChart({
             <span
               style={{
                 fontFamily: typography.fontFamily.body,
-                fontSize: 11,
+                fontSize: 12,
+                fontWeight: 600,
                 color: legendMutedColor,
               }}
             >

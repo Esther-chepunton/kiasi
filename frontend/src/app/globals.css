@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Instrument+Serif&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -55,8 +55,8 @@
   --color-focus: #73BA8E;
 
   /* Typography */
-  --font-brand: 'Instrument Serif', serif;
-  --font-body: 'DM Sans', sans-serif;
+  --font-brand: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
   --font-size-display: 40px;
   --font-size-heading: 32px;
   --font-size-title: 14px;
@@ -95,9 +95,9 @@
   --min-font-size: 12px;
 
   /* Shadows */
-  --shadow-card: 0 1px 3px rgba(52, 76, 61, 0.06);
-  --shadow-elevated: 0 2px 8px rgba(52, 76, 61, 0.08);
-  --shadow-modal: 0 -2px 16px rgba(52, 76, 61, 0.10);
+  --shadow-card: 0 1px 2px rgba(52, 76, 61, 0.06), 0 4px 14px -4px rgba(52, 76, 61, 0.10);
+  --shadow-elevated: 0 2px 4px rgba(52, 76, 61, 0.06), 0 12px 28px -8px rgba(52, 76, 61, 0.18);
+  --shadow-modal: 0 -8px 32px rgba(52, 76, 61, 0.16);
 }
 
 /* Dark theme placeholder — same keys, values TBD */
@@ -117,6 +117,8 @@ html {
 }
 
 body {
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
   font-family: var(--font-body);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-regular);
@@ -237,4 +239,40 @@ a:hover {
   0% { transform: scale(0.98); }
   50% { transform: scale(1.02); }
   100% { transform: scale(1); }
+}
+
+
+/* ---- Interaction & accessibility ---------------------------------------- */
+button, [role='button'], a, select, input[type='checkbox'], input[type='radio'] {
+  cursor: pointer;
+}
+button:disabled { cursor: not-allowed; }
+
+:focus-visible {
+  outline: 2px solid var(--color-moss);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+h1 { font-weight: 600; letter-spacing: -0.01em; }
+
+.k-row {
+  transition: background-color 150ms ease, box-shadow 200ms ease, transform 200ms ease;
+}
+.k-row:hover { background-color: var(--color-surface-elevated); }
+
+.k-skeleton {
+  background-color: rgba(52, 76, 61, 0.08);
+  border-radius: 8px;
+  animation: k-pulse 1.4s ease-in-out infinite;
+}
+@keyframes k-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

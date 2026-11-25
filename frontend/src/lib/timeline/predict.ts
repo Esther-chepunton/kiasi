@@ -119,11 +119,11 @@ export function getObservations(
 
   if (biggestChange.projectedPercent > biggestChange.currentPercent) {
     insights.push(
-      `${biggestChange.category} may take ${biggestChange.projectedPercent}% of your spend next month — up from ${biggestChange.currentPercent}% this month.`
+      `${biggestChange.category} may take ${biggestChange.projectedPercent}% of your spend next month, up from ${biggestChange.currentPercent}% this month.`
     );
   } else if (biggestChange.projectedPercent < biggestChange.currentPercent) {
     insights.push(
-      `${biggestChange.category} could settle to ${biggestChange.projectedPercent}% next month — down from ${biggestChange.currentPercent}% this month.`
+      `${biggestChange.category} could settle to ${biggestChange.projectedPercent}% next month, down from ${biggestChange.currentPercent}% this month.`
     );
   }
 

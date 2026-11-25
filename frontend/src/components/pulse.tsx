@@ -1,7 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
-import { colors, typography, spacing, borderRadius, shadows, CATEGORY_ICONS } from '@/lib/theme';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Lightbulb } from 'lucide-react';
+import { colors, spacing, borderRadius } from '@/lib/theme';
+import { Card, CategoryIcon, EASE, Eyebrow, Money, PageHeader, SectionHeader, Skeleton, Stagger, StaggerItem } from '@/components/ui';
 import {
   useTransactions,
   getPulseInsights,
@@ -9,13 +12,13 @@ import {
 } from '@/lib/use-transactions';
 import { getCategoryColor } from '@/lib/category-colors';
 import { DonutChart } from '@/components/charts/DonutChart';
-import { LoadingState } from '@/components/empty-states';
 
 interface PulseProps {
   transactions?: SharedTransaction[];
 }
 
 export function Pulse({ transactions: transactionsProp }: PulseProps) {
+  const reduce = useReducedMotion();
   const { transactions: sharedTransactions, isInitialLoading } = useTransactions();
   const transactions = transactionsProp || sharedTransactions;
 
@@ -52,157 +55,132 @@ export function Pulse({ transactions: transactionsProp }: PulseProps) {
   const totalMoodTagged = Object.values(moodCounts).reduce((a, b) => a + b, 0);
   const showMoodSection = totalMoodTagged >= 5;
 
+  const header = <PageHeader title="Pulse" subtitle="Where your money went this week, and what stands out." />;
+
   if (isInitialLoading && transactions.length === 0) {
     return (
-      <div className="min-h-screen" style={{ backgroundColor: colors.background, paddingTop: spacing.lg }}>
-        <LoadingState message="Loading pulse..." inline />
+      <div>
+        {header}
+        <div className="grid grid-cols-1 lg:grid-cols-2" style={{ gap: spacing.sm }}>
+          <Skeleton height={260} style={{ borderRadius: borderRadius.lg }} />
+          <Skeleton height={260} style={{ borderRadius: borderRadius.lg }} />
+        </div>
       </div>
     );
   }
 
   if (transactions.length === 0) {
     return (
-      <div className="min-h-screen" style={{ backgroundColor: colors.background, paddingTop: spacing.lg }}>
-        <div style={{ paddingLeft: spacing.lg, marginBottom: spacing.lg }}>
-          <h1 style={{ fontFamily: typography.fontFamily.brand, fontSize: '32px', color: colors.textPrimary, margin: 0 }}>
-            pulse
-          </h1>
-          <p style={{ fontFamily: typography.fontFamily.body, fontSize: '13px', fontStyle: 'italic', color: colors.textPrimary, margin: 0 }}>
-            what your money is telling you
+      <div>
+        {header}
+        <Card padding="40px 24px" style={{ textAlign: 'center' }}>
+          <p style={{ fontSize: '15px', fontWeight: 600 }}>No patterns yet</p>
+          <p style={{ fontSize: '14px', color: colors.textSecondary, marginTop: '6px' }}>
+            Log a few moves or import a statement and your spending patterns will show up here.
           </p>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', padding: spacing.lg, textAlign: 'center' }}>
-          <div style={{ fontSize: '40px', marginBottom: spacing.md }}>🍃</div>
-          <p style={{ fontFamily: typography.fontFamily.body, fontSize: '14px', color: colors.textSecondary }}>
-            log a few moves and your patterns will show up here
-          </p>
-        </div>
+        </Card>
       </div>
     );
   }
 
+  const moods = [
+    { label: 'Impulse', key: 'impulse' },
+    { label: 'Need', key: 'need' },
+    { label: 'Joy', key: 'joy' },
+    { label: 'Intentional', key: 'intentional' },
+  ] as const;
+
   return (
-    <div style={{ backgroundColor: colors.background, minHeight: '100vh', paddingBottom: '100px' }}>
-      <div style={{ paddingTop: spacing.lg, paddingLeft: spacing.lg, marginBottom: '28px' }}>
-        <h1 style={{ fontFamily: typography.fontFamily.brand, fontSize: '32px', color: colors.textPrimary, margin: 0, marginBottom: spacing.sm }}>
-          pulse
-        </h1>
-        <p style={{ fontFamily: typography.fontFamily.body, fontSize: '13px', fontStyle: 'italic', color: colors.textPrimary, margin: 0 }}>
-          what your money is telling you
-        </p>
-      </div>
+    <div>
+      {header}
+      <div className="grid grid-cols-1 lg:grid-cols-5" style={{ gap: spacing.sm }}>
+        <Card tone="dark" className="lg:col-span-2" padding="24px">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: spacing.sm, marginBottom: '20px' }}>
+            <Eyebrow onDark>This week</Eyebrow>
+            <span style={{ fontSize: '12px', color: colors.textSecondaryOnDark }}>
+              {weekly.weekLabel}
+              {weekly.daysWithData < 7 ? ` · ${weekly.daysWithData} days` : ''}
+            </span>
+          </div>
+          {donutSegments.length > 0 ? (
+            <DonutChart
+              segments={donutSegments}
+              centerLabel={Math.round(weekly.total).toLocaleString()}
+              centerSubLabel="KES spent"
+              size={176}
+              strokeWidth={18}
+              legendTextColor={colors.textSecondaryOnDark}
+              legendMutedColor={colors.textOnDark}
+            />
+          ) : (
+            <p style={{ fontSize: '14px', color: colors.textSecondaryOnDark }}>No spending recorded this week.</p>
+          )}
+        </Card>
 
-      <div
-        style={{
-          backgroundColor: colors.surfaceDark,
-          borderRadius: borderRadius.lg,
-          padding: '20px',
-          marginLeft: spacing.lg,
-          marginRight: spacing.lg,
-          marginBottom: spacing.md,
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
-          <p style={{ fontFamily: typography.fontFamily.body, fontSize: '11px', letterSpacing: '0.8px', color: colors.textSecondary, textTransform: 'uppercase', margin: 0 }}>
-            this week
-          </p>
-          <p style={{ fontFamily: typography.fontFamily.body, fontSize: '11px', color: colors.textSecondary, margin: 0 }}>
-            {weekly.weekLabel}
-            {weekly.daysWithData < 7 ? ` · ${weekly.daysWithData} days` : ''}
-          </p>
-        </div>
-        {donutSegments.length > 0 && (
-          <DonutChart
-            segments={donutSegments}
-            centerLabel={weekly.total.toFixed(0)}
-            centerSubLabel="KES this week"
-            size={140}
-            legendTextColor={colors.textSecondaryOnDark}
-            legendMutedColor={colors.textOnDark}
-          />
-        )}
-      </div>
-
-      {categoryBreakdown.length > 0 && (
-        <div>
-          <p style={{ fontFamily: typography.fontFamily.body, fontSize: '11px', letterSpacing: '0.8px', color: colors.textPrimary, textTransform: 'uppercase', padding: `${spacing.lg} ${spacing.lg} ${spacing.sm}`, margin: 0 }}>
-            where it went
-          </p>
-          <div style={{ paddingLeft: spacing.lg, paddingRight: spacing.lg, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
-            {categoryBreakdown.map((cat) => (
-              <div
+        <Card className="lg:col-span-3" padding="20px 20px 8px">
+          <SectionHeader title="Where it went" action={<span style={{ fontSize: '12px', color: colors.textMuted }}>All time</span>} />
+          <Stagger delay={0.08}>
+            {categoryBreakdown.map((cat, idx) => (
+              <StaggerItem
                 key={cat.category}
-                style={{
-                  backgroundColor: colors.surface,
-                  border: `1.5px solid ${colors.border}`,
-                  boxShadow: shadows.card,
-                  borderRadius: borderRadius.md,
-                  padding: `${spacing.sm} ${spacing.md}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
+                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderTop: idx === 0 ? 'none' : `1px solid ${colors.divider}` }}
               >
-                <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: getCategoryColor(cat.category), opacity: 0.2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0 }}>
-                  {CATEGORY_ICONS[cat.category] || '📌'}
-                </div>
+                <CategoryIcon name={cat.category} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontFamily: typography.fontFamily.body, fontSize: '14px', fontWeight: typography.fontWeight.medium, color: colors.textPrimary, margin: 0, marginBottom: '4px' }}>
-                    {cat.category}
-                  </p>
-                  <div style={{ height: '4px', borderRadius: '2px', backgroundColor: colors.divider, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${cat.percentage}%`, backgroundColor: getCategoryColor(cat.category), borderRadius: '2px' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: spacing.xs, marginBottom: '6px' }}>
+                    <span style={{ fontSize: '14px', fontWeight: 500 }}>{cat.category}</span>
+                    <Money value={cat.amount} size={14} />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.fillSecondary, overflow: 'hidden' }}>
+                      <motion.div
+                        initial={reduce ? false : { scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 0.6, delay: 0.15 + idx * 0.05, ease: EASE }}
+                        style={{ height: '100%', width: `${Math.max(Number(cat.percentage), 1.5)}%`, transformOrigin: 'left', backgroundColor: getCategoryColor(cat.category), borderRadius: 3 }}
+                      />
+                    </div>
+                    <span style={{ width: 36, textAlign: 'right', fontSize: '12px', color: colors.textSecondary }}>{cat.percentage}%</span>
                   </div>
                 </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <p style={{ fontFamily: typography.fontFamily.body, fontSize: '14px', fontWeight: typography.fontWeight.medium, color: colors.textPrimary, margin: 0 }}>
-                    {cat.amount.toFixed(0)}
-                  </p>
-                  <p style={{ fontFamily: typography.fontFamily.body, fontSize: '11px', color: colors.textSecondary, margin: 0 }}>
-                    {cat.percentage}%
-                  </p>
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </Card>
+
+        {observations.length > 0 && (
+          <Card className="lg:col-span-5" padding="20px">
+            <SectionHeader title="What stands out" />
+            <Stagger className="grid grid-cols-1 md:grid-cols-2" style={{ gap: '10px' }} delay={0.1}>
+              {observations.map((obs, idx) => (
+                <StaggerItem
+                  key={idx}
+                  style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', padding: '14px 16px', borderRadius: borderRadius.md, backgroundColor: colors.surfaceElevated, border: `1px solid ${colors.border}` }}
+                >
+                  <span style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: colors.accentSurface, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Lightbulb size={15} strokeWidth={1.75} aria-hidden />
+                  </span>
+                  <p style={{ fontSize: '14px', lineHeight: 1.55 }}>{obs}</p>
+                </StaggerItem>
+              ))}
+            </Stagger>
+          </Card>
+        )}
+
+        {showMoodSection && (
+          <Card className="lg:col-span-5" padding="20px">
+            <SectionHeader title="How it felt" />
+            <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: '10px' }}>
+              {moods.map(mood => (
+                <div key={mood.key} style={{ padding: '14px 16px', borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, backgroundColor: colors.surfaceElevated }}>
+                  <Eyebrow>{mood.label}</Eyebrow>
+                  <p style={{ fontSize: '22px', fontWeight: 600, marginTop: '6px' }}>{moodCounts[mood.key]}</p>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {observations.length > 0 && (
-        <div>
-          <p style={{ fontFamily: typography.fontFamily.body, fontSize: '11px', letterSpacing: '0.8px', color: colors.textPrimary, textTransform: 'uppercase', padding: `${spacing.lg} ${spacing.lg} ${spacing.sm}`, margin: 0 }}>
-            what I'm noticing
-          </p>
-          <div style={{ paddingLeft: spacing.lg, paddingRight: spacing.lg, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
-            {observations.map((obs, idx) => (
-              <div key={idx} style={{ backgroundColor: colors.accentSurface, borderLeft: `3px solid ${colors.accent}`, borderRadius: '0 12px 12px 0', padding: '14px 16px', display: 'flex', gap: '10px' }}>
-                <span style={{ fontSize: '16px' }}>✨</span>
-                <p style={{ fontFamily: typography.fontFamily.body, fontSize: '14px', color: colors.textPrimary, lineHeight: 1.6, margin: 0 }}>{obs}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {showMoodSection && (
-        <div>
-          <p style={{ fontFamily: typography.fontFamily.body, fontSize: '11px', letterSpacing: '0.8px', color: colors.textPrimary, textTransform: 'uppercase', padding: `${spacing.lg} ${spacing.lg} ${spacing.sm}`, margin: 0 }}>
-            how it felt
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: spacing.md, paddingLeft: spacing.lg, paddingRight: spacing.lg }}>
-            {[
-              { emoji: '⚡', label: 'Impulse', key: 'impulse' },
-              { emoji: '🍛', label: 'Need', key: 'need' },
-              { emoji: '🎁', label: 'Joy', key: 'joy' },
-              { emoji: '💚', label: 'Intentional', key: 'intentional' },
-            ].map((mood) => (
-              <button key={mood.key} disabled style={{ backgroundColor: colors.fillPrimary, color: colors.textOnPrimary, border: 'none', borderRadius: '22px', height: '44px', fontFamily: typography.fontFamily.body, fontSize: '13px' }}>
-                {mood.emoji} {mood.label} ({moodCounts[mood.key as keyof typeof moodCounts]})
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+              ))}
+            </div>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

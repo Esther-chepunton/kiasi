@@ -80,8 +80,9 @@ export const colors = light;
 
 export const typography = {
   fontFamily: {
-    brand: "'Instrument Serif', serif",
-    body: "'DM Sans', sans-serif",
+    // IBM Plex Sans throughout: a finance/banking face with tabular figures for amounts.
+    brand: "'IBM Plex Sans', system-ui, sans-serif",
+    body: "'IBM Plex Sans', system-ui, sans-serif",
   },
 
   fontSize: {
@@ -102,6 +103,7 @@ export const typography = {
   fontWeight: {
     regular: 400,
     medium: 500,
+    semibold: 600,
   },
 
   letterSpacing: {
@@ -175,9 +177,11 @@ export const strokeWidth = {
 
 export const shadows = {
   none: 'none',
-  card: '0 1px 3px rgba(52, 76, 61, 0.06)',
-  elevated: '0 2px 8px rgba(52, 76, 61, 0.08)',
-  modal: '0 -2px 16px rgba(52, 76, 61, 0.10)',
+  // Layered evergreen-tinted shadows: a tight contact shadow plus a soft ambient one.
+  card: '0 1px 2px rgba(52, 76, 61, 0.06), 0 4px 14px -4px rgba(52, 76, 61, 0.10)',
+  elevated: '0 2px 4px rgba(52, 76, 61, 0.06), 0 12px 28px -8px rgba(52, 76, 61, 0.18)',
+  hover: '0 2px 4px rgba(52, 76, 61, 0.08), 0 10px 24px -6px rgba(52, 76, 61, 0.16)',
+  modal: '0 -8px 32px rgba(52, 76, 61, 0.16)',
 };
 
 export const elevation = shadows;
@@ -286,19 +290,19 @@ export const a11y = {
 // CATEGORY ICONS
 // ============================================================================
 
-export const CATEGORY_ICONS: Record<string, string> = {
-  Transport: '🚗',
-  Food: '🍽',
-  Airtime: '📱',
-  Income: '💰',
-  Household: '🏠',
-  Health: '⚕️',
-  Utilities: '💡',
-  Shopping: '🛍',
-  Fun: '🎮',
-  Savings: '🏦',
-  Other: '📌',
-  Entertainment: '🎮',
+export const CATEGORY_ICON_NAMES: Record<string, string> = {
+  Transport: 'bus',
+  Food: 'utensils',
+  Airtime: 'smartphone',
+  Income: 'wallet',
+  Household: 'home',
+  Health: 'heart-pulse',
+  Utilities: 'lightbulb',
+  Shopping: 'shopping-bag',
+  Fun: 'ticket',
+  Entertainment: 'ticket',
+  Savings: 'piggy-bank',
+  Other: 'circle-dot',
 };
 
 // ============================================================================

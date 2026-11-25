@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { categoryIcon, Glyph } from '@/components/ui';
 import { colors, typography, spacing, borderRadius } from '@/lib/theme';
 import { SPENDING_TYPES } from '@/lib/timeline/behaviour';
 import type { CategoryOption } from '@/lib/timeline/types';
@@ -66,7 +67,7 @@ export function ExpenseReviewSheet({
             onClick={() => setCategoryId(cat.id)}
             style={chipStyle(categoryId === cat.id)}
           >
-            {cat.icon} {cat.name}
+            {(() => { const Icon = categoryIcon(cat.name); return <Icon size={16} strokeWidth={1.75} aria-hidden />; })()} {cat.name}
           </button>
         ))}
       </div>
@@ -81,7 +82,7 @@ export function ExpenseReviewSheet({
             onClick={() => setSpendingType(type.value)}
             style={chipStyle(spendingType === type.value)}
           >
-            {type.emoji} {type.label}
+            <Glyph name={type.icon} size={16} /> {type.label}
           </button>
         ))}
       </div>

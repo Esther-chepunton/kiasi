@@ -5,9 +5,12 @@
 'use client';
 
 import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, ChartPie, FileText, TrendingUp } from 'lucide-react';
+import { Button, Card, EASE, Stagger, StaggerItem } from '@/components/ui';
 import { apiClient } from '@/lib/api';
 import { resetTransactionsCache } from '@/lib/use-transactions';
-import { colors, typography, spacing, borderRadius } from '@/lib/theme';
+import { colors, typography, borderRadius, shadows } from '@/lib/theme';
 
 interface AuthProps {
   onAuthComplete: () => void;
@@ -20,6 +23,7 @@ export function Auth({ onAuthComplete }: AuthProps) {
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const reduce = useReducedMotion();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +40,20 @@ export function Auth({ onAuthComplete }: AuthProps) {
       onAuthComplete();
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Login failed. Check your credentials.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDemo = async () => {
+    setIsLoading(true);
+    setError('');
+    try {
+      await apiClient.demoLogin();
+      resetTransactionsCache();
+      onAuthComplete();
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'The demo is waking up. Try again in a few seconds.');
     } finally {
       setIsLoading(false);
     }
@@ -64,213 +82,192 @@ export function Auth({ onAuthComplete }: AuthProps) {
     }
   };
 
-  return (
-    <div
-      className="min-h-screen flex items-center justify-center p-6"
-      style={{ backgroundColor: colors.background }}
-    >
-      <div
+  const field = (
+    id: string,
+    label: string,
+    value: string,
+    onChange: (v: string) => void,
+    type: 'text' | 'password',
+    autoComplete: string
+  ) => (
+    <div>
+      <label htmlFor={id} style={{ display: 'block', fontSize: 13, fontWeight: 500, color: colors.textPrimary, marginBottom: 6 }}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        autoComplete={autoComplete}
+        required
         style={{
           width: '100%',
-          maxWidth: '360px',
+          height: 46,
+          padding: '0 14px',
+          borderRadius: borderRadius.md,
+          border: `1px solid ${colors.borderStrong}`,
+          backgroundColor: colors.surfaceElevated,
+          fontFamily: typography.fontFamily.body,
+          fontSize: 15,
+          color: colors.textPrimary,
+          transition: 'border-color 150ms ease, box-shadow 150ms ease',
         }}
-      >
-        {/* Header */}
-        <h1
-          style={{
-            fontFamily: typography.fontFamily.brand,
-            fontSize: '32px',
-            fontWeight: typography.fontWeight.regular,
-            color: colors.textPrimary,
-            textAlign: 'center',
-            marginBottom: spacing.lg,
-          }}
-        >
-          kiasi
-        </h1>
+      />
+    </div>
+  );
 
-        {/* Mode Toggle */}
-        <div
-          style={{
-            display: 'flex',
-            gap: spacing.sm,
-            marginBottom: spacing.lg,
-            borderBottom: `1.5px solid ${colors.divider}`,
-            paddingBottom: spacing.md,
-          }}
-        >
-          <button
-            onClick={() => {
-              setMode('login');
-              setError('');
-              setPasswordConfirm('');
-            }}
-            style={{
-              flex: 1,
-              padding: `${spacing.sm} 0`,
-              border: 'none',
-              backgroundColor: 'transparent',
-              fontFamily: typography.fontFamily.body,
-              fontSize: '14px',
-              fontWeight: typography.fontWeight.medium,
-              color: mode === 'login' ? colors.textPrimary : colors.textSecondary,
-              cursor: 'pointer',
-              borderBottom: mode === 'login' ? `2px solid ${colors.textPrimary}` : 'none',
-              marginBottom: '-8px',
-            }}
+  const points = [
+    { icon: FileText, title: 'Import M-Pesa statements', text: 'PDF, Excel or CSV, including password-protected files.' },
+    { icon: ChartPie, title: 'See where it goes', text: 'Spending by category, week and month, with clear trends.' },
+    { icon: TrendingUp, title: 'Plan ahead', text: 'Projections and what-if scenarios based on your own habits.' },
+  ];
+
+  return (
+    <div className="lg:grid lg:grid-cols-2" style={{ minHeight: '100vh', backgroundColor: colors.background }}>
+      {/* Brand panel (desktop) */}
+      <aside
+        className="hidden lg:flex"
+        style={{ flexDirection: 'column', justifyContent: 'space-between', padding: '48px 56px', backgroundColor: colors.surfaceDark, color: colors.textOnDark }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span
+            aria-hidden
+            style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: colors.accent, color: colors.surfaceDark, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 17 }}
           >
-            log in
-          </button>
-          <button
-            onClick={() => {
-              setMode('signup');
-              setError('');
-            }}
-            style={{
-              flex: 1,
-              padding: `${spacing.sm} 0`,
-              border: 'none',
-              backgroundColor: 'transparent',
-              fontFamily: typography.fontFamily.body,
-              fontSize: '14px',
-              fontWeight: typography.fontWeight.medium,
-              color: mode === 'signup' ? colors.textPrimary : colors.textSecondary,
-              cursor: 'pointer',
-              borderBottom: mode === 'signup' ? `2px solid ${colors.textPrimary}` : 'none',
-              marginBottom: '-8px',
-            }}
-          >
-            create account
-          </button>
+            k
+          </span>
+          <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.01em' }}>kiasi</span>
         </div>
 
-        {/* Form */}
-        <form
-          onSubmit={mode === 'login' ? handleLogin : handleSignup}
-          style={{ display: 'flex', flexDirection: 'column', gap: spacing.md }}
-        >
-          {/* Username Input */}
-          <div>
-            <input
-              type="text"
-              placeholder="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              aria-label="Username"
-              style={{
-                width: '100%',
-                padding: `${spacing.sm} ${spacing.md}`,
-                borderRadius: '12px',
-                border: `1.5px solid ${colors.border}`,
-                fontFamily: typography.fontFamily.body,
-                fontSize: '14px',
-                color: colors.textPrimary,
-                backgroundColor: colors.surfaceInset,
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-
-          {/* Password Input */}
-          <div>
-            <input
-              type="password"
-              placeholder="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-label="Password"
-              style={{
-                width: '100%',
-                padding: `${spacing.sm} ${spacing.md}`,
-                borderRadius: '12px',
-                border: `1.5px solid ${colors.border}`,
-                fontFamily: typography.fontFamily.body,
-                fontSize: '14px',
-                color: colors.textPrimary,
-                backgroundColor: colors.surfaceInset,
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-
-          {/* Confirm Password (only for signup) */}
-          {mode === 'signup' && (
-            <div>
-              <input
-                type="password"
-                placeholder="confirm password"
-                value={passwordConfirm}
-                onChange={(e) => setPasswordConfirm(e.target.value)}
-                aria-label="Confirm password"
-                style={{
-                  width: '100%',
-                  padding: `${spacing.sm} ${spacing.md}`,
-                  borderRadius: '12px',
-                  border: `1.5px solid ${colors.border}`,
-                  fontFamily: typography.fontFamily.body,
-                  fontSize: '14px',
-                  color: colors.textPrimary,
-                  backgroundColor: colors.surfaceInset,
-                  boxSizing: 'border-box',
-                }}
-              />
-            </div>
-          )}
-
-          {/* Error Message */}
-          {error && (
-            <p
-              style={{
-                fontFamily: typography.fontFamily.body,
-                fontSize: '13px',
-                color: colors.statusError,
-                backgroundColor: colors.statusErrorSurface,
-                padding: spacing.sm,
-                borderRadius: borderRadius.sm,
-                margin: 0,
-              }}
-            >
-              {error}
-            </p>
-          )}
-
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={isLoading}
-            style={{
-              padding: `${spacing.md} ${spacing.lg}`,
-              borderRadius: '12px',
-              backgroundColor: colors.fillPrimary,
-              color: colors.textOnPrimary,
-              border: 'none',
-              fontFamily: typography.fontFamily.body,
-              fontSize: '14px',
-              fontWeight: typography.fontWeight.medium,
-              cursor: isLoading ? 'not-allowed' : 'pointer',
-              opacity: isLoading ? 0.7 : 1,
-              transition: 'all 200ms ease',
-              minHeight: '48px',
-            }}
+        <div style={{ maxWidth: 440 }}>
+          <motion.h2
+            initial={reduce ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: EASE }}
+            style={{ fontSize: 36, fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.02em', textTransform: 'none', color: colors.textOnDark, marginBottom: 14 }}
           >
-            {isLoading ? (mode === 'login' ? 'logging in...' : 'creating account...') : (mode === 'login' ? 'log in' : 'create account')}
-          </button>
-        </form>
+            Know where your money goes.
+          </motion.h2>
+          <p style={{ fontSize: 16, lineHeight: 1.6, color: colors.textSecondaryOnDark, marginBottom: 36 }}>
+            Kiasi turns your M-Pesa activity into a clear picture of your spending, so you can decide what to change.
+          </p>
+          <Stagger delay={0.15} gap={0.08} style={{ display: 'grid', gap: 18 }}>
+            {points.map(p => {
+              const Icon = p.icon;
+              return (
+                <StaggerItem key={p.title} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                  <span style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(191, 207, 187, 0.10)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Icon size={18} strokeWidth={1.75} aria-hidden />
+                  </span>
+                  <span>
+                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{p.title}</span>
+                    <span style={{ display: 'block', fontSize: 14, color: colors.textSecondaryOnDark, marginTop: 2 }}>{p.text}</span>
+                  </span>
+                </StaggerItem>
+              );
+            })}
+          </Stagger>
+        </div>
 
-        {/* Info Text */}
-        <p
-          style={{
-            fontFamily: typography.fontFamily.body,
-            fontSize: '12px',
-            color: colors.textSecondary,
-            textAlign: 'center',
-            marginTop: spacing.lg,
-            opacity: 0.7,
-          }}
+        <p style={{ fontSize: 12, color: colors.textSecondaryOnDark }}>Your statements are read in memory and never shared.</p>
+      </aside>
+
+      {/* Form */}
+      <main style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 20px' }}>
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: EASE }}
+          style={{ width: '100%', maxWidth: 400 }}
         >
-          {mode === 'login' ? 'no account? switch to create account above' : 'already have an account? switch to log in above'}
-        </p>
-      </div>
+          <div className="lg:!hidden" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 28 }}>
+            <span
+              aria-hidden
+              style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: colors.fillPrimary, color: colors.textOnPrimary, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600 }}
+            >
+              k
+            </span>
+            <span style={{ fontSize: 20, fontWeight: 600 }}>kiasi</span>
+          </div>
+
+          <Card padding="28px">
+            <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 4 }}>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
+            <p style={{ fontSize: 14, color: colors.textSecondary, marginBottom: 22 }}>
+              {mode === 'login' ? 'Log in to see your spending.' : 'It takes less than a minute.'}
+            </p>
+
+            <div role="tablist" aria-label="Account" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', padding: 3, borderRadius: borderRadius.md, backgroundColor: colors.fillSecondary, marginBottom: 22 }}>
+              {(['login', 'signup'] as const).map(m => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m}
+                  onClick={() => {
+                    setMode(m);
+                    setError('');
+                    setPasswordConfirm('');
+                  }}
+                  style={{ position: 'relative', minHeight: 38, border: 'none', borderRadius: 9, background: 'none', fontSize: 14, fontWeight: 500, color: mode === m ? colors.textPrimary : colors.textSecondary }}
+                >
+                  {mode === m && (
+                    <motion.span
+                      layoutId="auth-tab"
+                      transition={{ duration: 0.25, ease: EASE }}
+                      style={{ position: 'absolute', inset: 0, borderRadius: 9, backgroundColor: colors.surfaceElevated, boxShadow: shadows.card }}
+                    />
+                  )}
+                  <span style={{ position: 'relative' }}>{m === 'login' ? 'Log in' : 'Create account'}</span>
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={mode === 'login' ? handleLogin : handleSignup} style={{ display: 'grid', gap: 16 }}>
+              {field('username', 'Username', username, setUsername, 'text', 'username')}
+              {field('password', 'Password', password, setPassword, 'password', mode === 'login' ? 'current-password' : 'new-password')}
+              <AnimatePresence initial={false}>
+                {mode === 'signup' && (
+                  <motion.div
+                    key="confirm"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.22, ease: EASE }}
+                    style={{ overflow: 'hidden' }}
+                  >
+                    {field('password-confirm', 'Confirm password', passwordConfirm, setPasswordConfirm, 'password', 'new-password')}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {error && (
+                <p role="alert" style={{ fontSize: 13, color: colors.statusError, backgroundColor: colors.statusErrorSurface, padding: '10px 12px', borderRadius: borderRadius.sm }}>
+                  {error}
+                </p>
+              )}
+
+              <Button type="submit" block disabled={isLoading} style={{ minHeight: 48, marginTop: 4 }}>
+                {isLoading ? (mode === 'login' ? 'Logging in…' : 'Creating account…') : mode === 'login' ? 'Log in' : 'Create account'}
+                {!isLoading && <ArrowRight size={16} aria-hidden />}
+              </Button>
+            </form>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '22px 0 16px', color: colors.textMuted, fontSize: 12 }}>
+              <span style={{ flex: 1, height: 1, backgroundColor: colors.divider }} />
+              or
+              <span style={{ flex: 1, height: 1, backgroundColor: colors.divider }} />
+            </div>
+
+            <Button type="button" variant="secondary" block onClick={handleDemo} disabled={isLoading} style={{ minHeight: 48 }}>
+              Explore the demo account
+            </Button>
+            <p style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center', marginTop: 10, lineHeight: 1.5 }}>
+              Three months of made-up M-Pesa activity. No sign-up needed.
+            </p>
+          </Card>
+        </motion.div>
+      </main>
     </div>
   );
 }

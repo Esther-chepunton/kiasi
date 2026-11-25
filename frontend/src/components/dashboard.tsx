@@ -5,6 +5,22 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowDownLeft,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChartPie,
+  Flame,
+  House,
+  LogOut,
+  Plus,
+  Search,
+  TrendingUp,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { logout } from '@/lib/auth-utils';
 import { calculateStreakDays } from '@/lib/streak-utils';
@@ -29,8 +45,8 @@ import { QuickLog } from '@/components/quick-log';
 import { Pulse } from '@/components/pulse';
 import { Predict } from '@/components/predict';
 import { Identity } from '@/components/identity';
-import { LoadingState } from '@/components/empty-states';
-import { colors, typography, spacing, borderRadius, shadows, CATEGORY_ICONS } from '@/lib/theme';
+import { colors, spacing, borderRadius, shadows } from '@/lib/theme';
+import { Button, Card, CategoryIcon, EASE, Eyebrow, Money, SectionHeader, Skeleton, Stagger, StaggerItem } from '@/components/ui';
 import { getCategoryColor } from '@/lib/category-colors';
 
 type NavTab = 'home' | 'pulse' | 'predict' | 'identity';
@@ -72,6 +88,7 @@ export function Dashboard({ onLogout }: DashboardProps) {
   const [isReviewSubmitting, setIsReviewSubmitting] = useState(false);
 
   const activeCategories = useMemo(() => getActiveCategories(categories), [categories]);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -197,6 +214,10 @@ export function Dashboard({ onLogout }: DashboardProps) {
 
   const formatTransactionDateTime = (txn: SharedTransaction, options: Intl.DateTimeFormatOptions) => {
     // Fix issue 5: render transaction timestamps in the user's local timezone from backend date/time fields.
+    // Statement imports carry no time of day, so never show a made-up "12:00 AM".
+    if (!txn.time && options.hour) {
+      return txn.date === new Date().toISOString().slice(0, 10) ? 'Today' : new Date(`${txn.date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
     return new Date(`${txn.date}T${txn.time || '00:00:00'}`).toLocaleString(undefined, options);
   };
 
@@ -239,662 +260,631 @@ export function Dashboard({ onLogout }: DashboardProps) {
   })
   );
 
-  // Render Home tab (main dashboard)
+  // ---------------------------------------------------------------------------
+  // Month figures for the overview cards
+  // ---------------------------------------------------------------------------
+  const monthKey = new Date().toISOString().slice(0, 7);
+  const monthTransactions = transactions.filter(txn => txn.date.startsWith(monthKey));
+  const monthSpending = sumAmounts(filterSpending(monthTransactions));
+  const monthIncome = sumAmounts(filterIncome(monthTransactions));
+  const monthTopCategories = useMemo(() => {
+    const totals = aggregateByBehaviouralCategory(filterSpending(monthTransactions));
+    return Object.entries(totals)
+      .map(([category, amount]) => ({ category, amount, share: monthSpending > 0 ? amount / monthSpending : 0 }))
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 5);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transactions, monthSpending]);
+  const recentTransactions = transactions.slice(0, 8);
+  const monthLabel = new Date().toLocaleString(undefined, { month: 'long' });
+
+  const renderTransactionRow = (txn: SharedTransaction, onSelect: () => void, dateFormat: Intl.DateTimeFormatOptions) => {
+    const review = isNeedsReview(txn);
+    const income = txn.transaction_type === 'income';
+    return (
+      <button
+        type="button"
+        onClick={onSelect}
+        className="k-row"
+        style={{
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          padding: '12px 14px',
+          border: 'none',
+          borderRadius: borderRadius.md,
+          backgroundColor: 'transparent',
+          textAlign: 'left',
+          color: colors.textPrimary,
+        }}
+      >
+        <CategoryIcon name={txn.category?.name || getBehaviouralCategoryLabel(txn)} income={income} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: 'block', fontSize: '14px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {txn.description}
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: colors.textSecondary, marginTop: '2px', flexWrap: 'wrap' }}>
+            <span>{getBehaviouralCategoryLabel(txn)}</span>
+            <span aria-hidden>·</span>
+            <span>{getPaymentChannelLabel(txn)}</span>
+            <span aria-hidden>·</span>
+            <span>{formatTransactionDateTime(txn, dateFormat)}</span>
+            {review && (
+              <span
+                style={{
+                  marginLeft: '2px',
+                  padding: '1px 8px',
+                  borderRadius: borderRadius.pill,
+                  backgroundColor: colors.statusWarningSurface,
+                  color: colors.statusWarning,
+                  fontSize: '11px',
+                  fontWeight: 500,
+                }}
+              >
+                {txn.transaction_type === 'unknown' ? 'choose direction' : 'needs review'}
+              </span>
+            )}
+          </span>
+        </span>
+        <Money
+          value={Number(txn.amount)}
+          sign={income ? '+' : txn.transaction_type === 'unknown' ? '' : '-'}
+          currency={false}
+          size={15}
+          color={income ? '#2F6B47' : colors.textPrimary}
+        />
+      </button>
+    );
+  };
+
   const renderHome = () => (
-    <div className="w-full pb-32">
+    <div>
       {historyUpdatedAt && lastImportSummary && (
-        <div
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
           style={{
-            margin: `${spacing.sm} ${spacing.lg} 0`,
-            padding: `${spacing.sm} ${spacing.md}`,
+            marginBottom: spacing.sm,
+            padding: '12px 16px',
             backgroundColor: colors.accentSurface,
+            border: `1px solid ${colors.border}`,
             borderRadius: borderRadius.md,
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: spacing.sm,
+            fontSize: '13px',
           }}
         >
-          <span style={{ fontFamily: typography.fontFamily.body, fontSize: 13, color: colors.textPrimary }}>
-            historical insights updated after statement import
+          <span>
+            Statement imported. Insights now include your history
             {lastImportSummary.matched_existing || lastImportSummary.enriched > 0
-              ? ` · ${lastImportSummary.matched_existing ?? lastImportSummary.enriched} matched`
+              ? ` (${lastImportSummary.matched_existing ?? lastImportSummary.enriched} matched existing moves)`
               : ''}
+            .
           </span>
-          <button
-            onClick={clearImportBanner}
-            style={{ background: 'none', border: 'none', color: colors.textSecondary, fontSize: 12, cursor: 'pointer' }}
-          >
-            dismiss
+          <button type="button" onClick={clearImportBanner} aria-label="Dismiss" style={{ background: 'none', border: 'none', color: colors.textSecondary, display: 'flex' }}>
+            <X size={16} />
           </button>
-        </div>
+        </motion.div>
       )}
+
       {/* Header */}
-      <div style={{ paddingTop: '48px', paddingLeft: spacing.lg, paddingRight: spacing.lg }}>
-        <div className="flex items-center justify-between mb-8">
-          <h1
-            style={{
-              fontFamily: typography.fontFamily.brand,
-              fontSize: '32px',
-              fontWeight: typography.fontWeight.regular,
-              color: colors.textPrimary,
-            }}
-          >
-            kiasi
-          </h1>
-          {/* Streak Badge */}
-          <div
-            style={{
-              backgroundColor: colors.fillPrimary,
-              color: colors.textOnPrimary,
-              padding: `${spacing.xs} ${spacing.sm}`,
-              borderRadius: '20px',
-              fontFamily: typography.fontFamily.body,
-              fontSize: '13px',
-              fontWeight: typography.fontWeight.medium,
-              display: 'inline-block',
-            }}
-          >
-            🔥 {streak} days
-          </div>
-        </div>
-        
-        {/* Streak Message */}
-        <p
-          style={{
-            fontFamily: typography.fontFamily.body,
-            fontSize: '13px',
-            fontWeight: typography.fontWeight.regular,
-            color: colors.textSecondary,
-            fontStyle: 'italic',
-            marginBottom: spacing.lg,
-          }}
-        >
-          you're becoming more aware
-        </p>
-      </div>
-
-      {/* Today's Spend Card */}
-      <div
-        style={{
-          backgroundColor: colors.surfaceDark,
-          borderRadius: borderRadius.lg,
-          padding: spacing.md,
-          marginLeft: spacing.lg,
-          marginRight: spacing.lg,
-          marginBottom: spacing.md,
-        }}
-      >
-        <p
-          style={{
-            fontFamily: typography.fontFamily.body,
-            fontSize: '11px',
-            fontWeight: typography.fontWeight.medium,
-            letterSpacing: '1px',
-            color: colors.textSecondaryOnDark,
-            textTransform: 'uppercase',
-            marginBottom: spacing.sm,
-          }}
-        >
-          out today
-        </p>
-
-        <p
-          style={{
-            fontFamily: typography.fontFamily.brand,
-            fontSize: '44px',
-            fontWeight: typography.fontWeight.regular,
-            color: colors.textOnDark,
-            marginBottom: spacing.sm,
-            lineHeight: 1,
-          }}
-        >
-          {todayExpenses > 0 ? todayExpenses.toFixed(0) : '0'}
-        </p>
-
-        <p
-          style={{
-            fontFamily: typography.fontFamily.body,
-            fontSize: '13px',
-            fontWeight: typography.fontWeight.regular,
-            color: colors.textSecondaryOnDark,
-            marginBottom: spacing.md,
-          }}
-        >
-          {todayExpenses === 0
-            ? 'nothing logged yet today'
-            : todayTopCategories.length > 0
-            ? `${todayTopCategories[0].category} is taking ${todayTopCategories[0].percentage.toFixed(0)}% of today's moves`
-            : 'keep tracking'}
-        </p>
-
-        {/* Category Bar */}
-        {todayExpenses > 0 && todayTopCategories.length > 0 && (
-          <div
-            style={{
-              display: 'flex',
-              gap: '4px',
-              height: '8px',
-              borderRadius: '3px',
-              overflow: 'hidden',
-            }}
-          >
-            {todayTopCategories.map((cat, idx) => (
-              <div
-                key={cat.category}
-                style={{
-                  flex: cat.percentage,
-                  backgroundColor: getCategoryColor(cat.category),
-                  opacity: [1, 0.7, 0.4][idx],
-                }}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Income Display Row */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          padding: `${spacing.sm} ${spacing.lg}`,
-          marginBottom: spacing.md,
-        }}
-      >
-        <div
-          style={{
-            fontSize: '18px',
-            color: colors.accent,
-          }}
-        >
-          ⬇️
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.md }}>
+        <div>
+          <Eyebrow>{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</Eyebrow>
+          <h1 style={{ fontSize: '28px', fontWeight: 600, marginTop: '6px', lineHeight: 1.15 }}>Overview</h1>
         </div>
         <div
+          title="Days in a row with at least one logged move"
           style={{
-            flex: 1,
-            fontFamily: typography.fontFamily.body,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '7px 12px',
+            borderRadius: borderRadius.pill,
+            backgroundColor: colors.surface,
+            border: `1px solid ${colors.border}`,
+            boxShadow: shadows.card,
             fontSize: '13px',
-            fontWeight: typography.fontWeight.regular,
-            color: colors.textPrimary,
+            fontWeight: 500,
           }}
         >
-          money in today
-        </div>
-        <div
-          style={{
-            fontFamily: typography.fontFamily.brand,
-            fontSize: '18px',
-            fontWeight: typography.fontWeight.regular,
-            color: colors.textAmount,
-          }}
-        >
-          {todayIncome > 0 ? todayIncome.toFixed(0) : '0'}
+          <Flame size={15} strokeWidth={2} color={colors.statusWarning} aria-hidden />
+          {streak}-day streak
         </div>
       </div>
 
-      {/* Transaction Feed */}
-      <div style={{ paddingLeft: spacing.lg, paddingRight: spacing.lg }}>
-        <p
-          style={{
-            fontFamily: typography.fontFamily.body,
-            fontSize: '11px',
-            fontWeight: typography.fontWeight.regular,
-            letterSpacing: '0.8px',
-            color: colors.textSecondary,
-            textTransform: 'uppercase',
-            marginBottom: spacing.sm,
-          }}
-        >
-          today's moves
-        </p>
-
-        {isInitialLoading && todayTransactions.length === 0 ? (
-          <LoadingState message="Loading moves..." inline />
-        ) : todayTransactions.length === 0 ? (
-          <div
-            style={{
-              textAlign: 'center',
-              padding: spacing.lg,
-              backgroundColor: colors.background,
-            }}
-          >
-            <p
-              style={{
-                fontSize: '40px',
-                marginBottom: spacing.sm,
-              }}
-            >
-              🍃
-            </p>
-            <p
-              style={{
-                fontFamily: typography.fontFamily.body,
-                fontSize: '14px',
-                color: colors.textSecondary,
-                marginBottom: spacing.xs,
-              }}
-            >
-              your moves will show up here
-            </p>
-            <p
-              style={{
-                fontFamily: typography.fontFamily.body,
-                fontSize: '13px',
-                fontWeight: typography.fontWeight.regular,
-                color: colors.textPrimary,
-              }}
-            >
-              tap + to log your first one
-            </p>
+      <div className="grid grid-cols-1 lg:grid-cols-3" style={{ gap: spacing.sm }}>
+        {/* Today */}
+        <Card tone="dark" className="lg:col-span-2" padding="24px">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm }}>
+            <Eyebrow onDark>Spent today</Eyebrow>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: colors.textSecondaryOnDark }}>
+              <ArrowDownLeft size={15} aria-hidden /> In today <Money value={todayIncome} size={13} currency={false} color={colors.textOnDark} />
+            </span>
           </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
-            {todayTransactions.slice(0, 10).map((txn) => (
-              <div
-                key={txn.id}
-                onClick={() => isNeedsReview(txn) && openReview(txn)}
-                style={{
-                  backgroundColor: colors.surface,
-                  border: `1.5px solid ${colors.border}`,
-                  boxShadow: shadows.card,
-                  borderRadius: borderRadius.lg,
-                  padding: `${spacing.sm} ${spacing.md}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: spacing.sm,
-                  borderLeft: txn.transaction_type === 'income' ? `3px solid ${colors.accent}` : undefined,
-                  cursor: isNeedsReview(txn) ? 'pointer' : 'default',
-                }}
-              >
-                {/* Category Icon Circle */}
-                <div
-                  style={{
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '50%',
-                    backgroundColor: getCategoryColor(getBehaviouralCategoryLabel(txn)),
-                    opacity: 0.2,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '18px',
-                    flexShrink: 0,
-                  }}
-                >
-                  {CATEGORY_ICONS[txn.category?.name || 'Other'] || (txn.mpesa_transaction_type ? '📥' : '📌')}
-                </div>
-
-                {/* Transaction Details */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p
-                    style={{
-                      fontFamily: typography.fontFamily.body,
-                      fontSize: '14px',
-                      fontWeight: typography.fontWeight.medium,
-                      color: colors.textPrimary,
-                      margin: 0,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {txn.description}
-                  </p>
-                  <p
-                    style={{
-                      fontFamily: typography.fontFamily.body,
-                      fontSize: '12px',
-                      fontWeight: typography.fontWeight.regular,
-                      color: colors.textSecondary,
-                      margin: '4px 0 0 0',
-                    }}
-                  >
-                    {getBehaviouralCategoryLabel(txn)}
-                    {isNeedsReview(txn)
-                      ? txn.transaction_type === 'unknown'
-                        ? ' • choose direction'
-                        : ' • needs review'
-                      : ''}
-                    {' • '}
-                    {getPaymentChannelLabel(txn)}
-                    {' • '}
-                    {formatTransactionDateTime(txn, { hour: 'numeric', minute: '2-digit' })}
-                  </p>
-                </div>
-
-                {/* Amount */}
-                <p
-                  style={{
-                    fontFamily: typography.fontFamily.body,
-                    fontSize: '15px',
-                    fontWeight: typography.fontWeight.medium,
-                    color: colors.textAmount,
-                    margin: 0,
-                    flexShrink: 0,
-                  }}
-                >
-                  {txn.transaction_type === 'income' ? '+' : txn.transaction_type === 'unknown' ? '' : '−'}{Number(txn.amount).toFixed(0)}
-                </p>
-              </div>
-            ))}
+          <div style={{ margin: '14px 0 10px', color: colors.textOnDark }}>
+            <Money value={todayExpenses} size={44} weight={600} countUp />
           </div>
-        )}
-
-        {/* See All Link */}
-        {transactions.length > 0 && (
-          <p
-            onClick={() => setShowAllTransactions(true)}
-            style={{
-              fontFamily: typography.fontFamily.body,
-              fontSize: '13px',
-              color: colors.textPrimary,
-              textDecoration: 'underline',
-              textDecorationColor: colors.accent,
-              textAlign: 'right',
-              marginTop: spacing.md,
-              marginRight: spacing.lg,
-              cursor: 'pointer',
-            }}
-          >
-            see all moves →
+          <p style={{ fontSize: '14px', color: colors.textSecondaryOnDark, marginBottom: '18px' }}>
+            {todayExpenses === 0
+              ? 'Nothing spent yet today.'
+              : todayTopCategories.length > 0
+                ? `${todayTopCategories[0].category} accounts for ${todayTopCategories[0].percentage.toFixed(0)}% of today's spending.`
+                : 'Keep tracking.'}
           </p>
-        )}
+          {todayExpenses > 0 && todayTopCategories.length > 0 && (
+            <>
+              <div style={{ display: 'flex', gap: '3px', height: '8px', borderRadius: '4px', overflow: 'hidden', backgroundColor: 'rgba(191, 207, 187, 0.12)' }}>
+                {todayTopCategories.map((cat, idx) => (
+                  <motion.div
+                    key={cat.category}
+                    initial={reduceMotion ? false : { scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: 0.6, delay: 0.15 + idx * 0.08, ease: EASE }}
+                    style={{ flex: cat.percentage, transformOrigin: 'left', backgroundColor: getCategoryColor(cat.category), opacity: [1, 0.75, 0.5][idx] }}
+                  />
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: spacing.sm, marginTop: '12px', flexWrap: 'wrap' }}>
+                {todayTopCategories.map(cat => (
+                  <span key={cat.category} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: colors.textSecondaryOnDark }}>
+                    <span style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: getCategoryColor(cat.category) }} />
+                    {cat.category} {cat.percentage.toFixed(0)}%
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+        </Card>
+
+        {/* This month */}
+        <Card padding="24px">
+          <Eyebrow>{monthLabel} so far</Eyebrow>
+          <div style={{ display: 'grid', gap: '14px', marginTop: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: colors.textSecondary }}>
+                <ArrowDownLeft size={16} aria-hidden /> Money in
+              </span>
+              <Money value={monthIncome} size={17} weight={600} countUp />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: colors.textSecondary }}>
+                <ArrowUpRight size={16} aria-hidden /> Money out
+              </span>
+              <Money value={monthSpending} size={17} weight={600} countUp />
+            </div>
+            <div style={{ height: 1, backgroundColor: colors.divider }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <span style={{ fontSize: '14px', fontWeight: 500 }}>Net</span>
+              <Money
+                value={Math.abs(monthIncome - monthSpending)}
+                sign={monthIncome - monthSpending >= 0 ? '+' : '-'}
+                size={20}
+                weight={600}
+                color={monthIncome - monthSpending >= 0 ? '#2F6B47' : colors.statusError}
+              />
+            </div>
+          </div>
+        </Card>
+
+        {/* Recent moves */}
+        <Card className="lg:col-span-2" padding="20px 10px 12px">
+          <div style={{ padding: '0 10px' }}>
+            <SectionHeader
+              title="Recent moves"
+              action={
+                transactions.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllTransactions(true)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'none', border: 'none', fontSize: '13px', fontWeight: 500, color: colors.textPrimary }}
+                  >
+                    All moves <ArrowRight size={14} aria-hidden />
+                  </button>
+                )
+              }
+            />
+          </div>
+          {isInitialLoading && transactions.length === 0 ? (
+            <div style={{ display: 'grid', gap: '12px', padding: '6px 14px 12px' }}>
+              {[0, 1, 2, 3].map(i => (
+                <div key={i} style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                  <Skeleton width={36} height={36} />
+                  <div style={{ flex: 1, display: 'grid', gap: '6px' }}>
+                    <Skeleton height={12} width="60%" />
+                    <Skeleton height={10} width="35%" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : recentTransactions.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '28px 16px' }}>
+              <p style={{ fontSize: '14px', fontWeight: 500 }}>No moves yet</p>
+              <p style={{ fontSize: '13px', color: colors.textSecondary, marginTop: '4px' }}>
+                Log a transaction or import an M-Pesa statement to get started.
+              </p>
+            </div>
+          ) : (
+            <Stagger delay={0.1}>
+              {recentTransactions.slice(0, 8).map(txn => (
+                <StaggerItem key={txn.id}>
+                  {renderTransactionRow(txn, () => isNeedsReview(txn) && openReview(txn), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                </StaggerItem>
+              ))}
+            </Stagger>
+          )}
+        </Card>
+
+        {/* Where it went + review */}
+        <div style={{ display: 'grid', gap: spacing.sm, alignContent: 'start' }}>
+          {needsReviewCount > 0 && (
+            <Card padding="18px 20px" interactive onClick={() => { setTransactionFilter('needs_review'); setShowAllTransactions(true); }} style={{ cursor: 'pointer' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                <div>
+                  <p style={{ fontSize: '15px', fontWeight: 600 }}>{needsReviewCount} to review</p>
+                  <p style={{ fontSize: '13px', color: colors.textSecondary, marginTop: '2px' }}>Imported moves waiting for a category</p>
+                </div>
+                <ArrowRight size={18} aria-hidden />
+              </div>
+            </Card>
+          )}
+          <Card padding="20px">
+            <SectionHeader title={`Top categories, ${monthLabel}`} />
+            {monthTopCategories.length === 0 ? (
+              <p style={{ fontSize: '13px', color: colors.textSecondary }}>Categorised spending will appear here.</p>
+            ) : (
+              <div style={{ display: 'grid', gap: '14px' }}>
+                {monthTopCategories.map((cat, idx) => (
+                  <div key={cat.category}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', marginBottom: '6px' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: 500 }}>
+                        <CategoryIcon name={cat.category} size={24} />
+                        {cat.category}
+                      </span>
+                      <Money value={cat.amount} size={13} currency={false} />
+                    </div>
+                    <div style={{ height: 6, borderRadius: 3, backgroundColor: colors.fillSecondary, overflow: 'hidden' }}>
+                      <motion.div
+                        initial={reduceMotion ? false : { scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 0.6, delay: 0.2 + idx * 0.06, ease: EASE }}
+                        style={{ height: '100%', width: `${Math.max(cat.share * 100, 2)}%`, transformOrigin: 'left', backgroundColor: getCategoryColor(cat.category), borderRadius: 3 }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
       </div>
     </div>
   );
 
   const renderAllTransactions = () => (
-    <div style={{ padding: `${spacing.xl} ${spacing.lg} 120px` }}>
+    <div>
       <button
+        type="button"
         onClick={() => setShowAllTransactions(false)}
-        style={{
-          minHeight: '48px',
-          backgroundColor: 'transparent',
-          color: colors.textSecondary,
-          fontFamily: typography.fontFamily.body,
-          fontSize: '14px',
-          border: 'none',
-          marginBottom: spacing.md,
-        }}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '40px', background: 'none', border: 'none', color: colors.textSecondary, fontSize: '14px', marginBottom: '8px' }}
       >
-        back
+        <ArrowLeft size={16} aria-hidden /> Overview
       </button>
-      <p
-        style={{
-          fontFamily: typography.fontFamily.body,
-          fontSize: '11px',
-          fontWeight: typography.fontWeight.regular,
-          letterSpacing: '0.8px',
-          color: colors.textSecondary,
-          textTransform: 'uppercase',
-          marginBottom: spacing.sm,
-        }}
-      >
-        all moves
-      </p>
-      <input
-        value={transactionSearch}
-        onChange={event => setTransactionSearch(event.target.value)}
-        placeholder="search moves"
-        aria-label="Search transactions"
-        style={{
-          width: '100%',
-          height: '48px',
-          backgroundColor: colors.surfaceInset,
-          border: `1.5px solid ${colors.border}`,
-          borderRadius: borderRadius.md,
-          marginBottom: spacing.sm,
-        }}
-      />
-      <div style={{ display: 'flex', gap: spacing.xs, marginBottom: spacing.md, flexWrap: 'wrap' }}>
-        {(['all', 'spending', 'income'] as const).map(filter => (
-          <button
-            key={filter}
-            onClick={() => setTransactionFilter(filter)}
-            style={{
-              minHeight: '48px',
-              padding: `0 ${spacing.sm}`,
-              borderRadius: borderRadius.chip,
-              backgroundColor: transactionFilter === filter ? colors.fillPrimary : colors.fillSecondary,
-              color: transactionFilter === filter ? colors.textOnPrimary : colors.textOnSecondary,
-              border: transactionFilter === filter ? 'none' : `1.5px solid ${colors.border}`,
-              fontFamily: typography.fontFamily.body,
-              fontSize: '13px',
-            }}
-          >
-            {filter === 'spending' ? 'expense' : filter}
-          </button>
-        ))}
-        {needsReviewCount > 0 && (
-          <button
-            onClick={() => setTransactionFilter('needs_review')}
-            style={{
-              minHeight: '48px',
-              padding: `0 ${spacing.sm}`,
-              borderRadius: borderRadius.chip,
-              backgroundColor: transactionFilter === 'needs_review' ? colors.accent : colors.fillSecondary,
-              color: colors.textPrimary,
-              border: transactionFilter === 'needs_review' ? 'none' : `1.5px solid ${colors.border}`,
-              fontFamily: typography.fontFamily.body,
-              fontSize: '13px',
-            }}
-          >
-            needs review ({needsReviewCount})
-          </button>
-        )}
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
+      <h1 style={{ fontSize: '28px', fontWeight: 600, marginBottom: spacing.md }}>All moves</h1>
+
+      <Card padding="16px">
+        <div style={{ display: 'flex', gap: spacing.xs, flexWrap: 'wrap', alignItems: 'center', marginBottom: '8px' }}>
+          <label style={{ position: 'relative', flex: '1 1 240px' }}>
+            <span className="sr-only">Search transactions</span>
+            <Search size={16} aria-hidden style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: colors.textMuted }} />
+            <input
+              value={transactionSearch}
+              onChange={event => setTransactionSearch(event.target.value)}
+              placeholder="Search by description, category or channel"
+              style={{
+                width: '100%',
+                height: '42px',
+                padding: '0 12px 0 36px',
+                backgroundColor: colors.surfaceElevated,
+                border: `1px solid ${colors.borderStrong}`,
+                borderRadius: borderRadius.md,
+                fontSize: '14px',
+                color: colors.textPrimary,
+              }}
+            />
+          </label>
+          <div role="tablist" aria-label="Filter moves" style={{ display: 'inline-flex', padding: '3px', borderRadius: borderRadius.md, backgroundColor: colors.fillSecondary, gap: '2px' }}>
+            {([
+              ['all', 'All'],
+              ['spending', 'Expenses'],
+              ['income', 'Income'],
+              ...(needsReviewCount > 0 ? [['needs_review', `Review (${needsReviewCount})`]] : []),
+            ] as [typeof transactionFilter, string][]).map(([filter, label]) => (
+              <button
+                key={filter}
+                type="button"
+                role="tab"
+                aria-selected={transactionFilter === filter}
+                onClick={() => setTransactionFilter(filter)}
+                style={{
+                  position: 'relative',
+                  minHeight: '36px',
+                  padding: '0 12px',
+                  border: 'none',
+                  borderRadius: '9px',
+                  background: 'none',
+                  fontSize: '13px',
+                  fontWeight: 500,
+                  color: transactionFilter === filter ? colors.textPrimary : colors.textSecondary,
+                }}
+              >
+                {transactionFilter === filter && (
+                  <motion.span
+                    layoutId="filter-pill"
+                    transition={{ duration: 0.25, ease: EASE }}
+                    style={{ position: 'absolute', inset: 0, borderRadius: '9px', backgroundColor: colors.surfaceElevated, boxShadow: shadows.card }}
+                  />
+                )}
+                <span style={{ position: 'relative' }}>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <p style={{ fontSize: '12px', color: colors.textMuted, padding: '4px 4px 8px' }}>
+          {filteredTransactions.length} moves · select a move to review it, or to remove a reviewed one
+        </p>
+
         {isInitialLoading && filteredTransactions.length === 0 ? (
-          <LoadingState message="Loading moves..." inline />
+          <div style={{ display: 'grid', gap: '10px', padding: '8px' }}>
+            {[0, 1, 2, 3, 4].map(i => <Skeleton key={i} height={40} />)}
+          </div>
+        ) : filteredTransactions.length === 0 ? (
+          <p style={{ textAlign: 'center', padding: '28px', fontSize: '14px', color: colors.textSecondary }}>No moves match this filter.</p>
         ) : (
-          filteredTransactions.map(txn => (
-          <button
-            key={txn.id}
-            onClick={() => handleTransactionTap(txn)}
-            style={{
-              minHeight: '56px',
-              textAlign: 'left',
-              backgroundColor: colors.surface,
-              border: `1.5px solid ${colors.border}`,
-              boxShadow: shadows.card,
-              borderRadius: borderRadius.lg,
-              padding: spacing.sm,
-              color: colors.textPrimary,
-              fontFamily: typography.fontFamily.body,
-            }}
-          >
-            <span style={{ display: 'block', fontSize: '14px', fontWeight: typography.fontWeight.medium }}>
-              {txn.description}
-            </span>
-            <span style={{ display: 'block', fontSize: '12px', color: colors.textSecondary, fontWeight: typography.fontWeight.regular }}>
-              {getBehaviouralCategoryLabel(txn)}
-              {isNeedsReview(txn)
-                ? txn.transaction_type === 'unknown'
-                  ? ' · tap to choose direction'
-                  : txn.transaction_type === 'income'
-                    ? ' · tap to assign source'
-                    : ' · tap to review'
-                : ' · tap to remove'}
-              {' · '}
-              {formatTransactionDateTime(txn, { month: 'short', day: 'numeric' })}
-              {' · '}
-              {txn.transaction_type === 'income' ? '+' : '-'}
-              {Number(txn.amount).toFixed(0)}
-            </span>
-          </button>
-        ))
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
+            {filteredTransactions.slice(0, 300).map(txn => (
+              <div key={txn.id} style={{ borderTop: `1px solid ${colors.divider}` }}>
+                {renderTransactionRow(txn, () => void handleTransactionTap(txn), { month: 'short', day: 'numeric' })}
+              </div>
+            ))}
+          </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 
-  return (
-    <div style={{ backgroundColor: colors.background, minHeight: '100vh' }}>
-      {/* Main Content */}
-      {errorMessage && (
-        <p style={{
-          color: colors.statusError,
-          backgroundColor: colors.statusErrorSurface,
-          padding: spacing.sm,
-          textAlign: 'center',
-          margin: spacing.sm,
-          borderRadius: borderRadius.md,
-        }}>
-          {errorMessage}
-        </p>
-      )}
-      {error && !errorMessage && (
-        <p style={{
-          color: colors.statusError,
-          backgroundColor: colors.statusErrorSurface,
-          padding: spacing.sm,
-          textAlign: 'center',
-          margin: spacing.sm,
-          borderRadius: borderRadius.md,
-        }}>
-          {error}
-          <button
-            onClick={() => void refresh()}
-            style={{
-              marginLeft: spacing.sm,
-              background: 'none',
-              border: 'none',
-              color: colors.textPrimary,
-              textDecoration: 'underline',
-              cursor: 'pointer',
-              fontFamily: typography.fontFamily.body,
-              fontSize: '13px',
-            }}
-          >
-            retry
-          </button>
-        </p>
-      )}
-      {(isLoadingMore || isRefreshing) && (
-        <p style={{
-          textAlign: 'center',
-          padding: spacing.xs,
-          margin: 0,
-          fontFamily: typography.fontFamily.body,
-          fontSize: '12px',
-          color: colors.textSecondary,
-        }}>
-          {isRefreshing ? 'refreshing…' : 'loading more history…'}
-        </p>
-      )}
-      {activeTab === 'home' && (showAllTransactions ? renderAllTransactions() : renderHome())}
-      {activeTab === 'pulse' && <Pulse transactions={transactions} />}
-      {activeTab === 'predict' && <Predict transactions={transactions} />}
-      {activeTab === 'identity' && (
-        <Identity transactions={transactions} onRefresh={refreshTransactions} onLogout={handleLogout} />
-      )}
+  const NAV: { id: NavTab; label: string; icon: typeof House }[] = [
+    { id: 'home', label: 'Overview', icon: House },
+    { id: 'pulse', label: 'Pulse', icon: ChartPie },
+    { id: 'predict', label: 'Forecast', icon: TrendingUp },
+    { id: 'identity', label: 'Profile', icon: UserRound },
+  ];
 
-      {/* FAB Button */}
-      <button
-        onClick={() => setShowQuickLog(true)}
-        aria-label="Quick log transaction"
-        className="fixed transition-all active:scale-95"
+  const screenKey = activeTab === 'home' && showAllTransactions ? 'all' : activeTab;
+
+  return (
+    <div style={{ backgroundColor: colors.background, minHeight: '100vh', color: colors.textPrimary }}>
+      {/* Desktop sidebar */}
+      <aside
+        className="hidden lg:flex"
         style={{
-          bottom: 'calc(88px + env(safe-area-inset-bottom, 0px))',
-          right: '24px',
+          position: 'fixed',
+          inset: '0 auto 0 0',
+          width: '248px',
+          flexDirection: 'column',
+          padding: '28px 16px',
+          backgroundColor: colors.surfaceDark,
+          color: colors.textOnDark,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '0 10px', marginBottom: '32px' }}>
+          <span
+            aria-hidden
+            style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: colors.accent, color: colors.surfaceDark, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 16 }}
+          >
+            k
+          </span>
+          <span style={{ fontSize: '20px', fontWeight: 600, letterSpacing: '-0.01em' }}>kiasi</span>
+        </div>
+
+        <Button
+          onClick={() => setShowQuickLog(true)}
+          block
+          style={{ backgroundColor: colors.accent, color: colors.surfaceDark, marginBottom: '24px', boxShadow: 'none' }}
+        >
+          <Plus size={17} strokeWidth={2.25} aria-hidden /> Log a move
+        </Button>
+
+        <nav aria-label="Main" style={{ display: 'grid', gap: '2px' }}>
+          {NAV.map(tab => {
+            const active = activeTab === tab.id;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => { handleTabChange(tab.id); setShowAllTransactions(false); }}
+                aria-current={active ? 'page' : undefined}
+                style={{
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  minHeight: '42px',
+                  padding: '0 12px',
+                  border: 'none',
+                  borderRadius: borderRadius.md,
+                  background: 'none',
+                  color: active ? colors.textOnDark : colors.textSecondaryOnDark,
+                  fontSize: '14px',
+                  fontWeight: 500,
+                  textAlign: 'left',
+                }}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="side-active"
+                    transition={{ duration: 0.25, ease: EASE }}
+                    style={{ position: 'absolute', inset: 0, borderRadius: borderRadius.md, backgroundColor: 'rgba(191, 207, 187, 0.12)' }}
+                  />
+                )}
+                <Icon size={18} strokeWidth={1.75} style={{ position: 'relative' }} aria-hidden />
+                <span style={{ position: 'relative' }}>{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div style={{ marginTop: 'auto', borderTop: '1px solid rgba(191, 207, 187, 0.12)', paddingTop: '16px' }}>
+          <button
+            type="button"
+            onClick={handleLogout}
+            style={{ display: 'flex', alignItems: 'center', gap: '12px', minHeight: '40px', padding: '0 12px', border: 'none', background: 'none', color: colors.textSecondaryOnDark, fontSize: '14px' }}
+          >
+            <LogOut size={17} aria-hidden /> Log out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main column */}
+      <main className="lg:pl-[248px]">
+        <div style={{ maxWidth: '1120px', margin: '0 auto', padding: '28px 20px 120px' }} className="lg:!px-10 lg:!pt-10">
+          {(errorMessage || error) && (
+            <div
+              role="alert"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: spacing.sm,
+                color: colors.statusError,
+                backgroundColor: colors.statusErrorSurface,
+                border: `1px solid ${colors.border}`,
+                padding: '10px 14px',
+                marginBottom: spacing.sm,
+                borderRadius: borderRadius.md,
+                fontSize: '13px',
+              }}
+            >
+              <span>{errorMessage || error}</span>
+              {error && !errorMessage && (
+                <button type="button" onClick={() => void refresh()} style={{ background: 'none', border: 'none', color: colors.textPrimary, textDecoration: 'underline', fontSize: '13px' }}>
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
+          {(isLoadingMore || isRefreshing) && (
+            <p style={{ fontSize: '12px', color: colors.textSecondary, marginBottom: spacing.xs }}>
+              {isRefreshing ? 'Refreshing…' : 'Loading more history…'}
+            </p>
+          )}
+
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={screenKey}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.22, ease: EASE }}
+            >
+              {activeTab === 'home' && (showAllTransactions ? renderAllTransactions() : renderHome())}
+              {activeTab === 'pulse' && <Pulse transactions={transactions} />}
+              {activeTab === 'predict' && <Predict transactions={transactions} />}
+              {activeTab === 'identity' && (
+                <Identity transactions={transactions} onRefresh={refreshTransactions} onLogout={handleLogout} />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </main>
+
+      {/* Phone: floating log button */}
+      <motion.button
+        type="button"
+        onClick={() => setShowQuickLog(true)}
+        aria-label="Log a move"
+        whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+        className="lg:!hidden"
+        style={{
+          position: 'fixed',
+          bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))',
+          right: '20px',
           width: '56px',
           height: '56px',
-          minHeight: '56px',
-          minWidth: '56px',
-          borderRadius: '50%',
+          borderRadius: '16px',
           backgroundColor: colors.fillPrimary,
           color: colors.textOnPrimary,
           border: 'none',
-          fontSize: '24px',
-          fontWeight: typography.fontWeight.regular,
-          cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           boxShadow: shadows.elevated,
+          zIndex: 30,
         }}
-        title="Quick log transaction"
       >
-        +
-      </button>
+        <Plus size={24} strokeWidth={2} aria-hidden />
+      </motion.button>
 
-      {/* Bottom Navigation */}
+      {/* Phone: bottom navigation */}
       <nav
+        aria-label="Main"
+        className="lg:!hidden"
         style={{
           position: 'fixed',
           bottom: 0,
           left: 0,
           right: 0,
-          height: 'calc(64px + env(safe-area-inset-bottom, 0px))',
+          height: 'calc(68px + env(safe-area-inset-bottom, 0px))',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-          backgroundColor: colors.background,
-          borderTop: `1.5px solid ${colors.divider}`,
+          backgroundColor: colors.surface,
+          borderTop: `1px solid ${colors.border}`,
+          boxShadow: '0 -4px 16px rgba(52, 76, 61, 0.06)',
           display: 'flex',
           justifyContent: 'space-around',
           alignItems: 'center',
+          zIndex: 20,
         }}
       >
-        {[
-          { id: 'home' as NavTab, label: 'Home', icon: '🏠' },
-          { id: 'pulse' as NavTab, label: 'Pulse', icon: '📊' },
-          { id: 'predict' as NavTab, label: 'Predict', icon: '🔮' },
-          { id: 'identity' as NavTab, label: 'Identity', icon: '👤' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => handleTabChange(tab.id)}
-            aria-label={tab.label}
-            aria-current={activeTab === tab.id ? 'page' : undefined}
-            style={{
-              backgroundColor: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '8px 16px',
-              position: 'relative',
-              minHeight: '64px',
-              minWidth: '64px',
-              justifyContent: 'center',
-            }}
-          >
-            <span
+        {NAV.map(tab => {
+          const active = activeTab === tab.id;
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => { handleTabChange(tab.id); setShowAllTransactions(false); }}
+              aria-current={active ? 'page' : undefined}
               style={{
-                fontSize: '20px',
-                color: activeTab === tab.id ? colors.textPrimary : colors.textSecondary,
+                position: 'relative',
+                background: 'none',
+                border: 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '4px',
+                minWidth: '72px',
+                minHeight: '56px',
+                color: active ? colors.textPrimary : colors.textMuted,
               }}
             >
-              {tab.icon}
-            </span>
-            <span
-              style={{
-                fontFamily: typography.fontFamily.body,
-                fontSize: '11px',
-                fontWeight: typography.fontWeight.medium,
-                color: activeTab === tab.id ? colors.textPrimary : colors.textSecondary,
-              }}
-            >
-              {tab.label}
-            </span>
-            {/* Active indicator dot */}
-            {activeTab === tab.id && (
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: '-8px',
-                  width: '3px',
-                  height: '3px',
-                  borderRadius: '50%',
-                  backgroundColor: colors.accent,
-                }}
-              />
-            )}
-          </button>
-        ))}
+              {active && (
+                <motion.span
+                  layoutId="bottom-active"
+                  transition={{ duration: 0.25, ease: EASE }}
+                  style={{ position: 'absolute', top: 6, width: 48, height: 28, borderRadius: 14, backgroundColor: colors.accentSurface }}
+                />
+              )}
+              <Icon size={20} strokeWidth={active ? 2 : 1.75} style={{ position: 'relative', marginTop: 4 }} aria-hidden />
+              <span style={{ position: 'relative', fontSize: '11px', fontWeight: active ? 600 : 500 }}>{tab.label}</span>
+            </button>
+          );
+        })}
       </nav>
 
       {/* Quick-Log Modal */}

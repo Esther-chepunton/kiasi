@@ -12,23 +12,23 @@ export const EXPENSE_CATEGORY_NAMES = [
 ];
 
 export const SPENDING_TYPES = [
-  { label: 'Planned', value: 'planned', emoji: '📅', description: 'budgeted, expected' },
-  { label: 'Impulse', value: 'impulse', emoji: '⚡', description: 'in the moment decision' },
-  { label: 'Necessity', value: 'necessity', emoji: '🛡️', description: "couldn't avoid it" },
-  { label: 'Emergency', value: 'emergency', emoji: '⚠️', description: 'unexpected, had to act' },
-  { label: 'Social / Obligation', value: 'social', emoji: '👥', description: 'rounds, contributions, harambee' },
+  { label: 'Planned', value: 'planned', icon: 'calendar', description: 'budgeted, expected' },
+  { label: 'Impulse', value: 'impulse', icon: 'zap', description: 'in the moment decision' },
+  { label: 'Necessity', value: 'necessity', icon: 'shield', description: "couldn't avoid it" },
+  { label: 'Emergency', value: 'emergency', icon: 'alert-triangle', description: 'unexpected, had to act' },
+  { label: 'Social / Obligation', value: 'social', icon: 'users', description: 'rounds, contributions, harambee' },
 ];
 
 export const INCOME_SOURCES = [
-  { name: 'Salary', value: 'salary', emoji: '💼' },
-  { name: 'Side Hustle', value: 'side_hustle', emoji: '🛠️' },
-  { name: 'Business', value: 'business', emoji: '💼' },
-  { name: 'Family / Parents', value: 'family', emoji: '👨‍👩‍👧‍👦' },
-  { name: 'Friend', value: 'friend', emoji: '👤' },
-  { name: 'Loan', value: 'loan', emoji: '🏦' },
-  { name: 'Refund', value: 'refund', emoji: '↩️' },
-  { name: 'Investment', value: 'investment', emoji: '📈' },
-  { name: 'Other', value: 'other', emoji: '📌' },
+  { name: 'Salary', value: 'salary', icon: 'briefcase' },
+  { name: 'Side Hustle', value: 'side_hustle', icon: 'wrench' },
+  { name: 'Business', value: 'business', icon: 'store' },
+  { name: 'Family / Parents', value: 'family', icon: 'users' },
+  { name: 'Friend', value: 'friend', icon: 'user' },
+  { name: 'Loan', value: 'loan', icon: 'landmark' },
+  { name: 'Refund', value: 'refund', icon: 'undo' },
+  { name: 'Investment', value: 'investment', icon: 'trending-up' },
+  { name: 'Other', value: 'other', icon: 'circle-dot' },
 ];
 
 export function getIncomeSourceLabel(value: string | null | undefined): string {

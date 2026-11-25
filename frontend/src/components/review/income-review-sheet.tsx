@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Glyph } from '@/components/ui';
 import { colors, typography, spacing, borderRadius } from '@/lib/theme';
 import { INCOME_SOURCES } from '@/lib/timeline/behaviour';
 import { ReviewSheetShell } from './review-sheet-shell';
@@ -53,7 +54,7 @@ export function IncomeReviewSheet({
               cursor: 'pointer',
             }}
           >
-            {source.emoji} {source.name}
+            <Glyph name={source.icon} size={16} /> {source.name}
           </button>
         ))}
       </div>

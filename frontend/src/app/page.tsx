@@ -19,9 +19,6 @@ import { getAuthStage } from '@/lib/auth-utils';
 type AuthStage = 'onboarding' | 'auth' | 'dashboard';
 
 function resolveInitialStage(): AuthStage {
-  if (typeof window === 'undefined') {
-    return 'auth';
-  }
   try {
     const hasSeenOnboarding = localStorage.getItem('kiasi_onboarding_seen') === 'true';
     if (!hasSeenOnboarding) {
@@ -35,12 +32,18 @@ function resolveInitialStage(): AuthStage {
 }
 
 export default function HomePage() {
-  const [stage, setStage] = useState<AuthStage>(resolveInitialStage);
+  // Decided after mount: localStorage only exists in the browser, so reading it during the
+  // first render made the server and browser HTML differ (React errors #418/#423).
+  const [stage, setStage] = useState<AuthStage | null>(null);
+
+  useEffect(() => {
+    setStage(resolveInitialStage());
+  }, []);
 
   useEffect(() => {
     // Listen for storage changes (e.g., logout from another tab)
     const handleStorageChange = () => {
-      if (stage !== 'onboarding') {
+      if (stage && stage !== 'onboarding') {
         const newStage = getAuthStage();
         setStage(newStage);
       }

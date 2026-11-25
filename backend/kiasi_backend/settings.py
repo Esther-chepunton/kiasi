@@ -158,6 +158,7 @@ REST_FRAMEWORK = {
         'anon': '100/hour',
         'auth_login': '10/minute',
         'auth_register': '5/minute',
+        'auth_demo': '30/minute',
     },
 }
 

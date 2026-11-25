@@ -10,7 +10,7 @@ from decimal import Decimal
 class Category(models.Model):
     """Behavioural spending categories (e.g., Food, Transport)."""
     name = models.CharField(max_length=50)
-    icon = models.CharField(max_length=50, default='📁')  # Emoji or icon name
+    icon = models.CharField(max_length=50, default='circle-dot')  # Lucide icon name
     color = models.CharField(max_length=7, default='#73BA8E')
     is_active = models.BooleanField(default=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='categories')

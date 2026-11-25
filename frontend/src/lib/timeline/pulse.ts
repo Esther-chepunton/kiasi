@@ -32,7 +32,7 @@ export function getWeeklySummary(
   return {
     weekStart,
     weekEnd,
-    weekLabel: `${format(weekStart, 'MMM d')} — ${format(weekEnd, 'MMM d')}`,
+    weekLabel: `${format(weekStart, 'MMM d')} to ${format(weekEnd, 'MMM d')}`,
     total: sumAmounts(weekSpending),
     transactionCount: weekSpending.length,
     daysWithData: new Set(weekSpending.map((t) => t.date)).size,
@@ -81,7 +81,7 @@ export function getPulseObservations(
   const breakdown = getCategoryBreakdown(transactions, reference);
   if (breakdown.length > 0) {
     obs.push(
-      `${breakdown[0].category} is your biggest move this week — ${breakdown[0].percentage}% of what you spent`
+      `${breakdown[0].category} is your biggest move this week, ${breakdown[0].percentage}% of what you spent`
     );
   }
 
@@ -94,7 +94,7 @@ export function getPulseObservations(
   const weeklyStreakDays = getStreakDays(weekSpending);
   if (weeklyStreakDays > 0) {
     obs.push(
-      `you've been logging ${weeklyStreakDays} days in a row this week — that's the habit forming`
+      `you've been logging ${weeklyStreakDays} days in a row this week. That's the habit forming`
     );
   }
 

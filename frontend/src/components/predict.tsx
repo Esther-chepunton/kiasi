@@ -1,7 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { colors, typography, spacing, borderRadius } from '@/lib/theme';
+import { useMemo, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Lightbulb, Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { colors, spacing, borderRadius, shadows } from '@/lib/theme';
+import { Card, EASE, Eyebrow, Money, PageHeader, SectionHeader, Stagger, StaggerItem } from '@/components/ui';
 import {
   useTransactions,
   getPredictInsights,
@@ -29,306 +32,208 @@ export function Predict({ transactions: transactionsProp }: PredictProps) {
 
   const { stage, stage1, stage2, stage3, stage4, projections, observations } = insights;
 
-  return (
-    <div style={{ backgroundColor: colors.background, minHeight: '100vh', paddingBottom: 120 }}>
-      <div style={{ paddingLeft: spacing.md, paddingTop: spacing.xl }}>
-        <div
-          style={{
-            fontFamily: typography.fontFamily.brand,
-            fontSize: 32,
-            fontWeight: 400,
-            color: colors.textPrimary,
-            marginBottom: spacing.xs,
-          }}
-        >
-          predict
-        </div>
-        <div
-          style={{
-            fontFamily: typography.fontFamily.body,
-            fontSize: 13,
-            fontWeight: 400,
-            color: colors.textSecondary,
-            fontStyle: 'italic',
-          }}
-        >
-          where your habits are taking you
-        </div>
-      </div>
+  const TrendIcon = stage1.trend === 'up' ? TrendingUp : stage1.trend === 'down' ? TrendingDown : Minus;
+  const trendLabel = stage1.trend === 'up' ? 'Rising' : stage1.trend === 'down' ? 'Easing' : 'Steady';
 
-      {/* Stage 1 — always visible */}
-      <div
-        style={{
-          backgroundColor: colors.surfaceDark,
-          borderRadius: borderRadius.lg,
-          padding: spacing.md,
-          margin: `${spacing.lg} ${spacing.md}`,
-        }}
-      >
-        <div
-          style={{
-            fontFamily: typography.fontFamily.body,
-            fontSize: 11,
-            color: colors.textSecondaryOnDark,
-            textTransform: 'uppercase',
-            letterSpacing: 0.8,
-            marginBottom: spacing.sm,
-          }}
-        >
-          building your financial picture
+  const stat = (label: string, value: ReactNode, hint?: string) => (
+    <StaggerItem
+      style={{ padding: '16px 18px', borderRadius: borderRadius.md, backgroundColor: 'rgba(191, 207, 187, 0.07)', border: '1px solid rgba(191, 207, 187, 0.10)' }}
+    >
+      <Eyebrow onDark>{label}</Eyebrow>
+      <div style={{ marginTop: '8px', fontSize: '22px', fontWeight: 600, color: colors.textOnDark }}>{value}</div>
+      {hint && <p style={{ fontSize: '12px', color: colors.textSecondaryOnDark, marginTop: '4px' }}>{hint}</p>}
+    </StaggerItem>
+  );
+
+  const row = (label: string, value: ReactNode, strong = false) => (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: spacing.sm, padding: '10px 0', borderTop: `1px solid ${colors.divider}` }}>
+      <span style={{ fontSize: '14px', color: strong ? colors.textPrimary : colors.textSecondary, fontWeight: strong ? 500 : 400 }}>{label}</span>
+      <span style={{ fontSize: '14px', fontWeight: 600 }}>{value}</span>
+    </div>
+  );
+
+  return (
+    <div>
+      <PageHeader title="Forecast" subtitle="Where your current habits are heading, and what a change would do." />
+
+      <Card tone="dark" padding="24px" style={{ marginBottom: spacing.sm }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, marginBottom: '16px' }}>
+          <Eyebrow onDark>Your baseline</Eyebrow>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: colors.textSecondaryOnDark }}>
+            <TrendIcon size={15} aria-hidden /> {trendLabel}
+          </span>
         </div>
-        <div style={{ fontFamily: typography.fontFamily.body, fontSize: 14, color: colors.textOnDark, lineHeight: 1.6 }}>
-          <p style={{ margin: '0 0 8px' }}>days tracked: {stage1.daysTracked}</p>
-          <p style={{ margin: '0 0 8px' }}>avg daily spend: {stage1.avgDailySpend.toLocaleString()} KES</p>
-          <p style={{ margin: '0 0 8px' }}>burn rate: {stage1.burnRate.toLocaleString()} KES/day</p>
-          <p style={{ margin: 0 }}>
-            spending trend: {stage1.trend === 'up' ? 'rising' : stage1.trend === 'down' ? 'easing' : 'steady'}
-          </p>
-        </div>
-      </div>
+        <Stagger className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: '10px' }}>
+          {stat('Days tracked', stage1.daysTracked)}
+          {stat('Average per day', <Money value={stage1.avgDailySpend} size={22} weight={600} countUp />)}
+          {stat('Burn rate', <Money value={stage1.burnRate} size={22} weight={600} countUp />, 'per day')}
+          {stat('Trend', trendLabel)}
+        </Stagger>
+      </Card>
 
       {stage >= 2 && (
-        <>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: spacing.xs, margin: `${spacing.lg} 0` }}>
-            {(['time-machine', 'switch'] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => {
-                  setMode(m);
-                  setSelectedScenario(null);
-                }}
-                style={{
-                  fontFamily: typography.fontFamily.body,
-                  fontSize: 13,
-                  fontWeight: 500,
-                  padding: `0 ${spacing.sm}`,
-                  height: 40,
-                  borderRadius: 20,
-                  border: mode === m ? 'none' : `1.5px solid ${colors.border}`,
-                  cursor: 'pointer',
-                  backgroundColor: mode === m ? colors.fillPrimary : colors.fillSecondary,
-                  color: mode === m ? colors.textOnPrimary : colors.textOnSecondary,
-                  textTransform: 'capitalize',
-                }}
-              >
-                {m === 'time-machine' ? 'time machine' : 'switch'}
-              </button>
-            ))}
-          </div>
-
-          <div
-            style={{
-              backgroundColor: colors.accentSurface,
-              borderRadius: borderRadius.button,
-              padding: spacing.md,
-              margin: `0 ${spacing.md} ${spacing.md}`,
-            }}
-          >
-            <div style={{ fontSize: 11, color: colors.textSecondary, textTransform: 'uppercase', marginBottom: 8 }}>
-              weekly summary {stage2.weekDaysWithData < 7 ? `(${stage2.weekDaysWithData} days this week)` : ''}
+        <div className="grid grid-cols-1 lg:grid-cols-3" style={{ gap: spacing.sm, marginBottom: spacing.sm }}>
+          <Card padding="20px">
+            <SectionHeader
+              title="This week"
+              action={stage2.weekDaysWithData < 7 ? <span style={{ fontSize: '12px', color: colors.textMuted }}>{stage2.weekDaysWithData} days</span> : undefined}
+            />
+            <Money value={stage2.weekTotal} size={26} weight={600} countUp />
+            <div style={{ marginTop: '12px' }}>
+              {stage2.topCategory && row('Biggest category', stage2.topCategory)}
+              {stage2.weekOverWeekChange !== null &&
+                row('Week over week', `${stage2.weekOverWeekChange > 0 ? '+' : ''}${stage2.weekOverWeekChange}%`)}
+              {row('Next week, projected', <Money value={stage2.nextWeekProjection} size={14} weight={600} />, true)}
             </div>
-            <p style={{ margin: '0 0 6px', fontSize: 14, color: colors.textPrimary }}>
-              this week: {stage2.weekTotal.toLocaleString()} KES
-              {stage2.topCategory ? ` · biggest: ${stage2.topCategory}` : ''}
-            </p>
-            {stage2.weekOverWeekChange !== null && (
-              <p style={{ margin: '0 0 6px', fontSize: 13, color: colors.textSecondary }}>
-                week-over-week: {stage2.weekOverWeekChange > 0 ? '+' : ''}
-                {stage2.weekOverWeekChange}%
-              </p>
-            )}
-            <p style={{ margin: 0, fontSize: 13, color: colors.textSecondary }}>
-              next week projection: {stage2.nextWeekProjection.toLocaleString()} KES
-            </p>
-          </div>
-        </>
-      )}
+          </Card>
 
-      {stage >= 3 && (
-        <div
-          style={{
-            backgroundColor: colors.accentSurface,
-            borderRadius: borderRadius.button,
-            padding: spacing.md,
-            margin: `0 ${spacing.md} ${spacing.md}`,
-          }}
-        >
-          <div style={{ fontSize: 11, color: colors.textSecondary, textTransform: 'uppercase', marginBottom: 8 }}>
-            monthly outlook
-          </div>
-          <p style={{ margin: '0 0 6px', fontSize: 14, color: colors.textPrimary }}>
-            this month: {stage3.monthTotal.toLocaleString()} KES
-          </p>
-          <p style={{ margin: '0 0 6px', fontSize: 13, color: colors.textSecondary }}>
-            projected next month: {stage3.nextMonthProjection.toLocaleString()} KES
-          </p>
-          {stage3.incomeDepletionDays !== null && (
-            <p style={{ margin: 0, fontSize: 13, color: colors.textSecondary }}>
-              income depletion estimate:{' '}
-              {stage3.incomeDepletionDays === 0
-                ? 'balance exhausted'
-                : `~${stage3.incomeDepletionDays} days at current burn`}
-            </p>
+          {stage >= 3 && (
+            <Card padding="20px">
+              <SectionHeader title="This month" />
+              <Money value={stage3.monthTotal} size={26} weight={600} countUp />
+              <div style={{ marginTop: '12px' }}>
+                {row('Next month, projected', <Money value={stage3.nextMonthProjection} size={14} weight={600} />, true)}
+                {stage3.incomeDepletionDays !== null &&
+                  row('Income lasts', stage3.incomeDepletionDays === 0 ? 'Already used' : `About ${stage3.incomeDepletionDays} days`)}
+              </div>
+            </Card>
+          )}
+
+          {stage >= 4 && (
+            <Card padding="20px">
+              <SectionHeader title="Long term" />
+              <p style={{ fontSize: '26px', fontWeight: 600 }}>{stage4.monthSpan} months</p>
+              <div style={{ marginTop: '12px' }}>
+                {row('Steadiest category', stage4.topCategoryStability)}
+                {row('Trajectory', stage4.trajectory.charAt(0).toUpperCase() + stage4.trajectory.slice(1))}
+              </div>
+            </Card>
           )}
         </div>
       )}
 
-      {stage >= 4 && (
-        <div
-          style={{
-            backgroundColor: colors.accentSurface,
-            borderRadius: borderRadius.button,
-            padding: spacing.md,
-            margin: `0 ${spacing.md} ${spacing.md}`,
-          }}
-        >
-          <div style={{ fontSize: 11, color: colors.textSecondary, textTransform: 'uppercase', marginBottom: 8 }}>
-            long-term trajectory
+      {stage >= 2 && (
+        <Card padding="20px">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap', marginBottom: '16px' }}>
+            <SectionHeader title={mode === 'time-machine' ? 'At this pace' : 'Try a change'} style={{ marginBottom: 0 }} />
+            <div role="tablist" aria-label="Forecast mode" style={{ display: 'inline-flex', padding: '3px', borderRadius: borderRadius.md, backgroundColor: colors.fillSecondary }}>
+              {(['time-machine', 'switch'] as const).map(m => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m}
+                  onClick={() => {
+                    setMode(m);
+                    setSelectedScenario(null);
+                  }}
+                  style={{ position: 'relative', minHeight: '34px', padding: '0 14px', border: 'none', borderRadius: '9px', background: 'none', fontSize: '13px', fontWeight: 500, color: mode === m ? colors.textPrimary : colors.textSecondary }}
+                >
+                  {mode === m && (
+                    <motion.span
+                      layoutId="forecast-mode"
+                      transition={{ duration: 0.25, ease: EASE }}
+                      style={{ position: 'absolute', inset: 0, borderRadius: '9px', backgroundColor: colors.surfaceElevated, boxShadow: shadows.card }}
+                    />
+                  )}
+                  <span style={{ position: 'relative' }}>{m === 'time-machine' ? 'Projection' : 'What if'}</span>
+                </button>
+              ))}
+            </div>
           </div>
-          <p style={{ margin: '0 0 6px', fontSize: 14, color: colors.textPrimary }}>
-            {stage4.monthSpan} months of history · top category: {stage4.topCategoryStability}
-          </p>
-          <p style={{ margin: 0, fontSize: 13, color: colors.textSecondary }}>
-            spending trajectory: {stage4.trajectory}
-          </p>
-        </div>
-      )}
 
-      {stage >= 2 && mode === 'time-machine' && (
-        <div style={{ paddingTop: spacing.md }}>
-          <div
-            style={{
-              backgroundColor: colors.surfaceDark,
-              borderRadius: borderRadius.lg,
-              padding: spacing.md,
-              margin: `0 ${spacing.md} ${spacing.lg}`,
-            }}
-          >
-            <div
-              style={{
-                fontFamily: typography.fontFamily.body,
-                fontSize: 11,
-                color: colors.textSecondaryOnDark,
-                textTransform: 'uppercase',
-                letterSpacing: 0.8,
-                marginBottom: spacing.sm,
-              }}
-            >
-              at this pace
-            </div>
-            <div
-              style={{
-                fontFamily: typography.fontFamily.body,
-                fontSize: 16,
-                fontWeight: 500,
-                color: colors.textOnDark,
-                lineHeight: 1.5,
-                marginBottom: spacing.lg,
-              }}
-            >
-              {observations[0] || 'Continue logging to see your spending predictions.'}
-            </div>
-            {projections.length > 0 && (
-              <GroupedBarChart
-                rows={projections.map((proj) => ({
-                  category: proj.category,
-                  currentPercent: proj.currentPercent,
-                  projectedPercent: proj.projectedPercent,
-                }))}
-              />
+          <AnimatePresence mode="wait" initial={false}>
+            {mode === 'time-machine' ? (
+              <motion.div key="tm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                <p style={{ fontSize: '15px', fontWeight: 500, lineHeight: 1.55, marginBottom: '16px' }}>
+                  {observations[0] || 'Keep logging to see where your spending is heading.'}
+                </p>
+                {projections.length > 0 && (
+                  <div style={{ backgroundColor: colors.surfaceDark, borderRadius: borderRadius.md, padding: '20px', marginBottom: '16px' }}>
+                    <GroupedBarChart
+                      rows={projections.map(proj => ({ category: proj.category, currentPercent: proj.currentPercent, projectedPercent: proj.projectedPercent }))}
+                    />
+                  </div>
+                )}
+                {observations.length > 1 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: '10px' }}>
+                    {observations.slice(1).map((obs, idx) => (
+                      <div key={idx} style={{ display: 'flex', gap: '12px', padding: '14px 16px', borderRadius: borderRadius.md, backgroundColor: colors.surfaceElevated, border: `1px solid ${colors.border}` }}>
+                        <Lightbulb size={16} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden />
+                        <p style={{ fontSize: '14px', lineHeight: 1.55 }}>{obs}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            ) : (
+              <motion.div key="sw" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                <p style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '12px' }}>Pick a change to see its effect over the next 30 days.</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                  {SCENARIOS.map(scenario => {
+                    const on = selectedScenario === scenario.id;
+                    return (
+                      <button
+                        key={scenario.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setSelectedScenario(on ? null : scenario.id)}
+                        style={{
+                          minHeight: '38px',
+                          padding: '0 14px',
+                          borderRadius: borderRadius.pill,
+                          border: `1px solid ${on ? colors.fillPrimary : colors.borderStrong}`,
+                          backgroundColor: on ? colors.fillPrimary : colors.surfaceElevated,
+                          color: on ? colors.textOnPrimary : colors.textPrimary,
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          transition: 'background-color 150ms ease, color 150ms ease',
+                        }}
+                      >
+                        {scenario.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <AnimatePresence>
+                  {scenarioResult && (
+                    <motion.div
+                      key={scenarioResult.scenario}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.25, ease: EASE }}
+                      className="grid grid-cols-1 md:grid-cols-3"
+                      style={{ gap: '10px' }}
+                    >
+                      <div style={{ padding: '16px', borderRadius: borderRadius.md, backgroundColor: colors.surfaceDark, color: colors.textOnDark }}>
+                        <Eyebrow onDark>Extra breathing room</Eyebrow>
+                        <div style={{ marginTop: '8px' }}>
+                          <Money value={scenarioResult.breathing} size={24} weight={600} countUp />
+                        </div>
+                      </div>
+                      <div style={{ padding: '16px', borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, backgroundColor: colors.surfaceElevated }}>
+                        <Eyebrow>If nothing changes</Eyebrow>
+                        <div style={{ marginTop: '8px' }}>
+                          <Money value={scenarioResult.currentProjected} size={20} weight={600} />
+                        </div>
+                      </div>
+                      <div style={{ padding: '16px', borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, backgroundColor: colors.surfaceElevated }}>
+                        <Eyebrow>With this change</Eyebrow>
+                        <div style={{ marginTop: '8px' }}>
+                          <Money value={scenarioResult.afterAdjustment} size={20} weight={600} />
+                        </div>
+                      </div>
+                      <p className="md:col-span-3" style={{ fontSize: '12px', color: colors.textMuted }}>
+                        Based on your recent patterns. An estimate, not a guarantee.
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
             )}
-          </div>
-          {observations.map((obs, idx) => (
-            <div
-              key={idx}
-              style={{
-                backgroundColor: colors.accentSurface,
-                borderLeft: `3px solid ${colors.accent}`,
-                borderRadius: borderRadius.button,
-                padding: spacing.md,
-                margin: `0 ${spacing.md} ${spacing.md}`,
-              }}
-            >
-              <div style={{ fontFamily: typography.fontFamily.body, fontSize: 14, color: colors.textPrimary, lineHeight: 1.6 }}>
-                ✨ {obs}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {stage >= 2 && mode === 'switch' && (
-        <div>
-          <div
-            style={{
-              fontFamily: typography.fontFamily.body,
-              fontSize: 13,
-              color: colors.textSecondary,
-              padding: `0 ${spacing.lg}`,
-              marginBottom: spacing.md,
-            }}
-          >
-            test a change — see what shifts
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              overflowX: 'auto',
-              gap: spacing.xs,
-              padding: `0 ${spacing.md}`,
-              marginBottom: spacing.lg,
-            }}
-          >
-            {SCENARIOS.map((scenario) => (
-              <button
-                key={scenario.id}
-                onClick={() =>
-                  setSelectedScenario(selectedScenario === scenario.id ? null : scenario.id)
-                }
-                style={{
-                  fontFamily: typography.fontFamily.body,
-                  fontSize: 13,
-                  padding: `0 ${spacing.md}`,
-                  height: 40,
-                  borderRadius: 20,
-                  border: selectedScenario === scenario.id ? 'none' : `1.5px solid ${colors.border}`,
-                  cursor: 'pointer',
-                  backgroundColor: selectedScenario === scenario.id ? colors.fillPrimary : colors.fillSecondary,
-                  color: selectedScenario === scenario.id ? colors.textOnPrimary : colors.textOnSecondary,
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                {scenario.label}
-              </button>
-            ))}
-          </div>
-          {scenarioResult && (
-            <div
-              style={{
-                backgroundColor: colors.accentSurface,
-                border: `1.5px solid ${colors.accent}`,
-                borderRadius: borderRadius.button,
-                padding: spacing.md,
-                margin: `0 ${spacing.md} ${spacing.lg}`,
-              }}
-            >
-              <div style={{ fontSize: 14, color: colors.textPrimary, lineHeight: 1.6, marginBottom: spacing.md }}>
-                if you {scenarioResult.scenario.toLowerCase()}, in 30 days you could have{' '}
-                <strong>{scenarioResult.breathing.toLocaleString()} KES</strong> more breathing room
-              </div>
-              <div style={{ fontSize: 13, color: colors.textPrimary }}>
-                if nothing changes: {scenarioResult.currentProjected.toLocaleString()} KES
-              </div>
-              <div style={{ fontSize: 13, color: colors.textPrimary, marginTop: 4 }}>
-                with your change: {scenarioResult.afterAdjustment.toLocaleString()} KES
-              </div>
-              <div style={{ fontSize: 12, color: colors.textSecondary, fontStyle: 'italic', marginTop: spacing.md }}>
-                this is a pattern estimate, not a guarantee
-              </div>
-            </div>
-          )}
-        </div>
+          </AnimatePresence>
+        </Card>
       )}
     </div>
   );

@@ -5,6 +5,8 @@
 'use client';
 
 import { colors, typography, spacing, borderRadius } from '@/lib/theme';
+import { AlertCircle } from 'lucide-react';
+import { Glyph } from '@/components/ui';
 
 interface LoadingStateProps {
   message?: string;
@@ -98,7 +100,7 @@ export function LoadingState({ message = 'Loading your awareness...', inline = f
 /**
  * Error State - With retry button
  */
-export function ErrorState({ message = 'something didn\'t load — tap to retry', onRetry }: ErrorStateProps) {
+export function ErrorState({ message = 'Something didn\'t load. Tap to retry.', onRetry }: ErrorStateProps) {
   return (
     <div
       style={{
@@ -112,14 +114,7 @@ export function ErrorState({ message = 'something didn\'t load — tap to retry'
       }}
     >
       {/* Alert Icon */}
-      <div
-        style={{
-          fontSize: '32px',
-          marginBottom: spacing.md,
-        }}
-      >
-        ⚠️
-      </div>
+      <AlertCircle size={32} strokeWidth={1.5} color={colors.statusError} style={{ marginBottom: spacing.md }} aria-hidden />
 
       {/* Message */}
       <p
@@ -177,7 +172,7 @@ interface EmptyDataStateProps {
   };
 }
 
-export function EmptyDataState({ icon = '🍃', title, subtitle, action }: EmptyDataStateProps) {
+export function EmptyDataState({ icon = 'circle-dot', title, subtitle, action }: EmptyDataStateProps) {
   return (
     <div
       style={{
@@ -190,14 +185,9 @@ export function EmptyDataState({ icon = '🍃', title, subtitle, action }: Empty
       }}
     >
       {/* Icon */}
-      <div
-        style={{
-          fontSize: '40px',
-          marginBottom: spacing.md,
-        }}
-      >
-        {icon}
-      </div>
+      <span style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: colors.fillSecondary, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md }}>
+        <Glyph name={icon} size={22} />
+      </span>
 
       {/* Title */}
       <p

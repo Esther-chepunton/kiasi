@@ -63,3 +63,6 @@ htmlcov/
 dist/
 build/
 *.bak
+
+# TypeScript incremental build info
+frontend/*.tsbuildinfo

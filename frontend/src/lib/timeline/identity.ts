@@ -148,12 +148,12 @@ export function getMilestones(
   const span = getCalendarSpan(transactions);
 
   return [
-    { id: 'first-move', icon: '✨', label: 'first move', subLabel: 'logged', unlocked: transactions.length >= 1 },
-    { id: '7-days', icon: '📅', label: '7 days', subLabel: 'tracked', unlocked: span.uniqueDays >= 7 },
-    { id: 'tiny-tracker', icon: '🪨', label: 'tiny tracker', subLabel: '5 KES logged', unlocked: transactions.some((t) => t.amount === 5) },
-    { id: '30-days', icon: '🌙', label: '30 days', subLabel: 'history', unlocked: span.daySpan >= 30 },
-    { id: 'pulse-unlocked', icon: '📊', label: 'pulse unlocked', subLabel: '7 days', unlocked: span.uniqueDays >= 7 },
-    { id: 'predict-stage-2', icon: '📈', label: 'predict growing', subLabel: 'week insights', unlocked: predictStage >= 2 },
+    { id: 'first-move', icon: 'flag', label: 'first move', subLabel: 'logged', unlocked: transactions.length >= 1 },
+    { id: '7-days', icon: 'calendar', label: '7 days', subLabel: 'tracked', unlocked: span.uniqueDays >= 7 },
+    { id: 'tiny-tracker', icon: 'coins', label: 'tiny tracker', subLabel: '5 KES logged', unlocked: transactions.some((t) => t.amount === 5) },
+    { id: '30-days', icon: 'calendar-check', label: '30 days', subLabel: 'history', unlocked: span.daySpan >= 30 },
+    { id: 'pulse-unlocked', icon: 'chart-pie', label: 'pulse unlocked', subLabel: '7 days', unlocked: span.uniqueDays >= 7 },
+    { id: 'predict-stage-2', icon: 'trending-up', label: 'predict growing', subLabel: 'week insights', unlocked: predictStage >= 2 },
   ];
 }
 
