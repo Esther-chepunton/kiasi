@@ -146,7 +146,7 @@ export function Predict({ transactions: transactionsProp }: PredictProps) {
             {mode === 'time-machine' ? (
               <motion.div key="tm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
                 <p style={{ fontSize: '15px', fontWeight: 500, lineHeight: 1.55, marginBottom: '16px' }}>
-                  {observations[0] || 'Keep logging to see where your spending is heading.'}
+                  {observations[0] ? observations[0].charAt(0).toUpperCase() + observations[0].slice(1) : 'Keep logging to see where your spending is heading.'}
                 </p>
                 {projections.length > 0 && (
                   <div style={{ backgroundColor: colors.surfaceDark, borderRadius: borderRadius.md, padding: '20px', marginBottom: '16px' }}>
@@ -160,7 +160,7 @@ export function Predict({ transactions: transactionsProp }: PredictProps) {
                     {observations.slice(1).map((obs, idx) => (
                       <div key={idx} style={{ display: 'flex', gap: '12px', padding: '14px 16px', borderRadius: borderRadius.md, backgroundColor: colors.surfaceElevated, border: `1px solid ${colors.border}` }}>
                         <Lightbulb size={16} strokeWidth={1.75} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden />
-                        <p style={{ fontSize: '14px', lineHeight: 1.55 }}>{obs}</p>
+                        <p style={{ fontSize: '14px', lineHeight: 1.55 }}>{obs.charAt(0).toUpperCase() + obs.slice(1)}</p>
                       </div>
                     ))}
                   </div>

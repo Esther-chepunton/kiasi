@@ -160,7 +160,7 @@ export function Pulse({ transactions: transactionsProp }: PulseProps) {
                   <span style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: colors.accentSurface, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Lightbulb size={15} strokeWidth={1.75} aria-hidden />
                   </span>
-                  <p style={{ fontSize: '14px', lineHeight: 1.55 }}>{obs}</p>
+                  <p style={{ fontSize: '14px', lineHeight: 1.55 }}>{obs.charAt(0).toUpperCase() + obs.slice(1)}</p>
                 </StaggerItem>
               ))}
             </Stagger>
