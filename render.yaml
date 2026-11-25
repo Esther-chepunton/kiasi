@@ -1,9 +1,10 @@
-databases:
-  - name: kiasi-db
-    region: frankfurt
-    databaseName: kiasi
-    user: kiasi
-    plan: free
+# Render Blueprint (free tier).
+#
+# Database: Neon Postgres (free, never expires), not Render Postgres, whose free databases
+# are deleted after 30 days (that is what took the API down in 2026). Create a Neon project
+# in the Frankfurt region (aws-eu-central-1), copy its connection string and paste it as
+# DATABASE_URL on the kiasi-api service. Until then the API falls back to SQLite on the
+# instance's disk, which works but is wiped on every restart or redeploy.
 
 services:
   - type: web
@@ -18,9 +19,7 @@ services:
     healthCheckPath: /api/health/
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: kiasi-db
-          property: connectionString
+        sync: false # Neon connection string: postgresql://...?sslmode=require
       - key: SECRET_KEY
         generateValue: true
       - key: DEBUG
